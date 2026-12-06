@@ -8,6 +8,14 @@ ARK STUDY LAB - 자동 분석 도구 (분석 전용 계정으로 동작)
         공부 사진(여러 장)을 OUT_DIR/<log_id>_<번호>.<확장자> 로 내려받음 (image_files)
   ARK_ANALYST_EMAIL=... ARK_ANALYST_PASSWORD=... python3 ai_analyst.py save DRAFTS_JSON
       → [{"log_id": ..., "draft_for_parent": ..., "teacher_notes": ...}, ...] 를 저장
+        (draft_for_parent = 매일 숙제 검사 한 줄 메모 초안. 아이와 학부모가 함께 봄)
+
+  ... python3 ai_analyst.py fetch-weekly OUT_DIR [YYYY-MM-DD]
+      → 지난주(월~일, 한국 시간) 기록이 있는 학생별 주간 자료를 OUT_DIR/weekly.json 에 저장
+        날짜를 주면 그 날짜가 있는 주를 가져옴
+  ... python3 ai_analyst.py save-weekly WEEKLY_DRAFTS_JSON
+      → [{"student_id": ..., "week_start": ..., "draft_parent": ..., "draft_student": ...,
+          "teacher_notes": ...}, ...] 를 저장 (학부모용·아이용 주간 브리핑 초안)
 
 분석 계정은 기록·사진을 읽고 초안을 저장하는 것만 할 수 있음(019 SQL 참고).
 """
@@ -94,10 +102,44 @@ def save(drafts_path):
     print(f"초안 {saved}건 저장 완료")
 
 
+def fetch_weekly(out_dir, target_week=None):
+    token = login()
+    os.makedirs(out_dir, exist_ok=True)
+    rows = request("POST", "/rest/v1/rpc/get_students_needing_weekly_draft", token,
+                   body={"target_week": target_week}) or []
+    with open(os.path.join(out_dir, "weekly.json"), "w", encoding="utf-8") as f:
+        json.dump(rows, f, ensure_ascii=False, indent=2)
+    week = rows[0]["week_start"] if rows else (target_week or "지난주")
+    print(f"주간 브리핑 초안이 필요한 학생 {len(rows)}명 ({week}) → {out_dir}/weekly.json")
+
+
+def save_weekly(drafts_path):
+    token = login()
+    with open(drafts_path, encoding="utf-8") as f:
+        drafts = json.load(f)
+    saved = 0
+    for d in drafts:
+        request("POST", "/rest/v1/rpc/save_weekly_ai_draft", token, body={
+            "target_student_id": d["student_id"],
+            "target_week": d["week_start"],
+            "parent_draft": d["draft_parent"],
+            "student_draft": d["draft_student"],
+            "notes": d.get("teacher_notes"),
+            "model_name": d.get("model", "claude"),
+        })
+        saved += 1
+    print(f"주간 브리핑 초안 {saved}명 저장 완료")
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in ("fetch", "save"):
-        raise SystemExit(__doc__)
-    if sys.argv[1] == "fetch":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "fetch" and len(sys.argv) == 3:
         fetch(sys.argv[2])
-    else:
+    elif cmd == "save" and len(sys.argv) == 3:
         save(sys.argv[2])
+    elif cmd == "fetch-weekly" and len(sys.argv) in (3, 4):
+        fetch_weekly(sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else None)
+    elif cmd == "save-weekly" and len(sys.argv) == 3:
+        save_weekly(sys.argv[2])
+    else:
+        raise SystemExit(__doc__)

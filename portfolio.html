@@ -26,7 +26,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-client.js"></script>
-<script src="study-feedback.js?v=20261117e"></script>
+<script src="study-feedback.js?v=20261206b"></script>
 <script src="study-log-form.js?v=20261206a"></script>
 <script>
 const contentEl = document.getElementById('content');
@@ -119,12 +119,18 @@ function renderShell() {
     <h1>📂 내 개인 자료실</h1>
     <p class="sub">오늘 공부한 내용을 기록하고, 꾸준히 쌓아가 보세요.</p>
     <div id="formWrap"></div>
+    <h2 style="margin-top:36px;font-size:18px;color:var(--navy-deep);margin-bottom:16px;">📬 선생님 주간 브리핑</h2>
+    <div id="briefWrap"><div class="loading" style="padding:24px 0;">불러오는 중...</div></div>
     <h2 style="margin-top:36px;font-size:18px;color:var(--navy-deep);margin-bottom:16px;">지난 기록</h2>
     <div id="logList"><div class="loading">불러오는 중...</div></div>
   `;
   mountStudyLogForm(document.getElementById('formWrap'), {
     getStudentId: () => myId,
     onSaved: loadLogs
+  });
+  renderWeeklyBriefings(document.getElementById('briefWrap'), {
+    audience: 'student',
+    emptyText: '아직 받은 주간 브리핑이 없어요. 매주 한 번 선생님이 한 주를 정리해서 보내 줘요.'
   });
 }
 
@@ -135,7 +141,7 @@ async function loadLogs() {
     .select(columns)
     .eq('student_id', myId)
     .order('study_date', { ascending: false })
-    .order('created_at', { ascending: false }), '*', [IMAGES_EMBED]);
+    .order('created_at', { ascending: false }), '*', [IMAGES_EMBED, CHECK_EMBED]);
 
   if (error) {
     listEl.innerHTML = `<p class="empty-note">기록을 불러오지 못했습니다: ${error.message}</p>`;
@@ -156,6 +162,7 @@ async function loadLogs() {
         <div class="log-content">${escapeHtml(log.content)}</div>
         ${log.minutes_spent ? `<div class="log-minutes">⏱ ${log.minutes_spent}분</div>` : ''}
         ${renderLogImages(log.imageUrls, '개인 자료실 공부 사진')}
+        ${renderCheckResult(log)}
       </div>
       <button class="btn-small" data-delete="${log.id}" data-image-paths="${encodeURIComponent(JSON.stringify(log.imagePaths || []))}">삭제</button>
     </div>

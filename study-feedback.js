@@ -156,3 +156,85 @@ function renderLogImages(urls, alt) {
     `<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="${alt} ${i + 1}"></a>`).join('')}</div>
     <div class="hint">사진 ${urls.length}장 · 누르면 크게 보여요</div>`;
 }
+
+// ---------------------------------------------------------------------------
+// 매일 숙제 검사 + 주간 브리핑 (025 SQL)
+// ---------------------------------------------------------------------------
+const CHECK_EMBED = 'study_log_checks(status, note, checked_at)';
+const CHECK_LABELS = {
+  good: { icon: '🌟', text: '잘했어요', cls: 'good' },
+  ok:   { icon: '✓',  text: '확인했어요', cls: 'ok' },
+  redo: { icon: '🔁', text: '다시 해 봐요', cls: 'redo' }
+};
+
+function checkOf(log) {
+  const c = log && log.study_log_checks;
+  if (!c) return null;
+  return Array.isArray(c) ? (c[0] || null) : c;
+}
+
+// 학생·학부모 화면: 숙제 검사 결과
+function renderCheckResult(log) {
+  if (!Object.prototype.hasOwnProperty.call(log || {}, 'study_log_checks')) return '';
+  const c = checkOf(log);
+  if (!c) {
+    // 숙제 검사를 시작하기 전의 오래된 기록에는 "검사 전"을 띄우지 않음
+    const old = log.created_at && (Date.now() - new Date(log.created_at).getTime()) > 14 * 24 * 3600 * 1000;
+    return old ? '' : '<div class="check-box pending">⏳ 선생님 숙제 검사 전이에요</div>';
+  }
+  const label = CHECK_LABELS[c.status] || CHECK_LABELS.ok;
+  return `<div class="check-box ${label.cls}">
+      <span class="check-badge">${label.icon} ${label.text}</span>
+      ${c.note ? `<span class="check-note">${feedbackEscape(c.note)}</span>` : ''}
+    </div>`;
+}
+
+// 주 시작(월요일) 날짜 문자열 'YYYY-MM-DD'
+function weekStartOf(dateStr) {
+  const d = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
+  const day = (d.getDay() + 6) % 7; // 월=0
+  d.setDate(d.getDate() - day);
+  return toDateStr(d);
+}
+function toDateStr(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function addDays(dateStr, n) {
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return toDateStr(d);
+}
+function weekLabel(weekStart) {
+  const s = new Date(weekStart + 'T00:00:00');
+  const e = new Date(addDays(weekStart, 6) + 'T00:00:00');
+  return `${s.getMonth() + 1}월 ${s.getDate()}일 ~ ${e.getMonth() + 1}월 ${e.getDate()}일`;
+}
+
+// 학생·학부모 화면: 보낸 주간 브리핑 목록
+//   (RLS가 각자에게 맞는 브리핑만 돌려줌: 학생 → 아이용, 학부모 → 학부모용)
+async function renderWeeklyBriefings(el, opts) {
+  opts = opts || {};
+  const { data, error } = await sb
+    .from('weekly_briefings')
+    .select('student_id, week_start, audience, body, published_at')
+    .eq('status', 'published')
+    .eq('audience', opts.audience)
+    .order('week_start', { ascending: false })
+    .limit(opts.limit || 8);
+  if (error) {
+    el.innerHTML = `<p class="empty-note">주간 브리핑을 불러오지 못했어요: ${feedbackEscape(error.message)}</p>`;
+    return;
+  }
+  if (!data || !data.length) {
+    el.innerHTML = `<p class="empty-note">${opts.emptyText || '아직 받은 주간 브리핑이 없어요.'}</p>`;
+    return;
+  }
+  el.innerHTML = data.map((b, i) => `
+    <details class="briefing-card" ${i === 0 ? 'open' : ''}>
+      <summary>
+        <span class="briefing-week">📬 ${weekLabel(b.week_start)}</span>
+        ${opts.nameOf && opts.nameOf(b.student_id) ? `<span class="briefing-name">${feedbackEscape(opts.nameOf(b.student_id))}</span>` : ''}
+      </summary>
+      <div class="briefing-body">${feedbackEscape(b.body)}</div>
+    </details>`).join('');
+}

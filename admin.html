@@ -29,7 +29,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-client.js"></script>
-<script src="study-feedback.js?v=20261117e"></script>
+<script src="study-feedback.js?v=20261206b"></script>
 <script src="study-log-form.js?v=20261206a"></script>
 <script>
 const contentEl = document.getElementById('content');
@@ -39,7 +39,7 @@ let myAdminId = null;
 const IMAGE_BUCKET = 'study-log-images';
 const LOG_COLUMNS = 'id, student_id, uploaded_by, study_date, subject, content, minutes_spent, image_path, created_at';
 const ADMIN_FEEDBACK_COLUMNS = 'body, status, published_at, updated_at';
-const ADMIN_EMBEDS = ['study_log_feedback(' + ADMIN_FEEDBACK_COLUMNS + ')', IMAGES_EMBED];
+const ADMIN_EMBEDS = ['study_log_feedback(' + ADMIN_FEEDBACK_COLUMNS + ')', IMAGES_EMBED, CHECK_EMBED];
 
 async function init() {
   const { data: { session } } = await sb.auth.getSession();
@@ -219,24 +219,29 @@ function studentNameOf(studentId) {
   return p ? p.name : '';
 }
 
-function feedbackStatusHtml(fb) {
-  if (fb && fb.status === 'published') {
-    const date = fb.published_at ? new Date(fb.published_at).toLocaleDateString('ko-KR') : '';
-    return `<span class="status-badge unlocked" style="margin:0;">✓ 학부모님께 보냄${date ? ' · ' + date : ''}</span>`;
-  }
-  if (fb && fb.body) {
-    return '<span class="status-badge pending" style="margin:0;">임시 저장됨 (학부모님께 안 보임)</span>';
-  }
-  return '<span class="status-badge locked" style="margin:0;">● 코칭 전</span>';
+function escapeAttr(str) {
+  return escapeHtml(str == null ? '' : String(str)).replace(/"/g, '&quot;');
+}
+
+// 예전 방식(기록별 코칭)으로 이미 쓴 글이 있으면 읽기 전용으로 보여줌
+function oldFeedbackHtml(log) {
+  const fb = feedbackOf(log);
+  if (!fb || !fb.body) return '';
+  return `<div class="hint" style="margin-top:10px;">💬 예전 방식 코칭${fb.status === 'published' ? ' (학부모님께 보냄)' : ' (임시 저장)'}: ${escapeHtml(fb.body)}</div>`;
+}
+
+function checkStatusHtml(c) {
+  if (!c) return '<span class="status-badge locked" style="margin:0;">● 검사 전</span>';
+  const date = c.checked_at ? new Date(c.checked_at).toLocaleDateString('ko-KR') : '';
+  return `<span class="status-badge unlocked" style="margin:0;">✓ 검사함${date ? ' · ' + date : ''} (아이·학부모님께 보여요)</span>`;
 }
 
 function renderCoachLog(log, studentName) {
-  const fb = feedbackOf(log);
-  const published = fb && fb.status === 'published';
-  const hasFeedbackTable = Object.prototype.hasOwnProperty.call(log, 'study_log_feedback');
+  const c = checkOf(log);
   const ai = log.aiDraft;
-  const useAiDraft = ai && !(fb && fb.body);
-  const textareaValue = fb && fb.body ? fb.body : (ai ? ai.draft_for_parent : '');
+  const hasCheckTable = Object.prototype.hasOwnProperty.call(log, 'study_log_checks');
+  const noteValue = c ? c.note : (ai ? ai.draft_for_parent : '');
+  const status = c ? c.status : '';
   return `
     <div class="log-entry" style="margin-bottom:10px;" data-log-entry="${log.id}">
       <div class="log-main">
@@ -246,17 +251,20 @@ function renderCoachLog(log, studentName) {
         <div class="log-content">${escapeHtml(log.content)}</div>
         ${log.minutes_spent ? `<div class="log-minutes">⏱ ${log.minutes_spent}분</div>` : ''}
         ${renderLogImages(log.imageUrls, '학생 개인 자료실 공부 사진')}
-        ${hasFeedbackTable ? `
-        <div class="coach-editor" data-log-id="${log.id}">
+        ${oldFeedbackHtml(log)}
+        ${hasCheckTable ? `
+        <div class="check-editor" data-log-id="${log.id}" data-status="${status}">
           ${ai && ai.teacher_notes ? `<div class="ai-notes"><div class="ai-notes-title">🤖 AI 분석 메모 <span>선생님만 보여요</span></div><div class="ai-notes-body">${escapeHtml(ai.teacher_notes)}</div></div>` : ''}
-          <label>💬 선생님 코칭${useAiDraft ? ' <span class="ai-tag">🤖 AI 초안이 들어 있어요. 확인하고 고쳐서 보내주세요</span>' : ''}</label>
-          <textarea data-feedback-text placeholder="학부모님께 보낼 코칭을 적어주세요">${escapeHtml(textareaValue)}</textarea>
-          <div class="coach-actions">
-            ${published ? '' : '<button type="button" class="btn-small" data-save-feedback="draft">임시 저장</button>'}
-            <button type="button" class="btn-small coach-send" data-save-feedback="published">${published ? '수정해서 다시 보내기' : '학부모님께 보내기'}</button>
-            <span data-feedback-status>${feedbackStatusHtml(fb)}</span>
+          <label style="font-size:13px;font-weight:800;color:var(--navy-deep);">✅ 숙제 검사 <span class="hint">아이와 학부모님 모두 봐요</span>${!c && ai ? ' <span class="ai-tag">🤖 AI 초안이 들어 있어요. 확인하고 고쳐 주세요</span>' : ''}</label>
+          <div class="check-choices">
+            ${Object.entries(CHECK_LABELS).map(([k, v]) => `<button type="button" data-choice="${k}" class="${status === k ? 'active' : ''}">${v.icon} ${v.text}</button>`).join('')}
           </div>
-        </div>` : ''}
+          <input type="text" data-check-note maxlength="300" value="${escapeAttr(noteValue)}" placeholder="한 줄 메모 (예: 20문제 중 3개 틀림. 틀린 문제 다시 풀어 보자)">
+          <div class="coach-actions">
+            <button type="button" class="btn-small coach-send" data-save-check>${c ? '검사 수정' : '검사 완료'}</button>
+            <span data-check-status>${checkStatusHtml(c)}</span>
+          </div>
+        </div>` : '<p class="empty-note">숙제 검사를 쓰려면 Supabase에 025 SQL을 먼저 적용해야 해요.</p>'}
       </div>
     </div>`;
 }
@@ -264,7 +272,7 @@ function renderCoachLog(log, studentName) {
 function bindAdminDelete(container, onDeleted) {
   container.querySelectorAll('[data-admin-delete]').forEach(btn => {
     btn.addEventListener('click', async () => {
-      if (!confirm('이 기록을 삭제할까요?\n사진, 코칭, AI 초안도 함께 지워지고 되돌릴 수 없어요.')) return;
+      if (!confirm('이 기록을 삭제할까요?\n사진, 숙제 검사, 코칭, AI 초안도 함께 지워지고 되돌릴 수 없어요.')) return;
       const id = btn.getAttribute('data-admin-delete');
       let imagePaths = [];
       try { imagePaths = JSON.parse(decodeURIComponent(btn.getAttribute('data-image-paths') || '%5B%5D')); } catch (e) { imagePaths = []; }
@@ -287,52 +295,34 @@ function bindAdminDelete(container, onDeleted) {
   });
 }
 
-function bindCoachEditors(container, onPublished) {
+function bindCoachEditors(container, onChecked) {
   bindAdminDelete(container, () => {
     if (container.id === 'pendingCoachWrap') loadPendingCoaching();
   });
-  container.querySelectorAll('.coach-editor').forEach(editor => {
+  container.querySelectorAll('.check-editor').forEach(editor => {
     const logId = editor.getAttribute('data-log-id');
-    editor.querySelectorAll('[data-save-feedback]').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const status = btn.getAttribute('data-save-feedback');
-        const body = editor.querySelector('[data-feedback-text]').value.trim();
-        if (!body) { alert('코칭 내용을 먼저 적어주세요.'); return; }
-        if (status === 'published' && !confirm('이 코칭을 학부모님 화면에 보낼까요?')) return;
-        const originalText = btn.textContent;
-        btn.disabled = true;
-        btn.textContent = '저장 중...';
-        const now = new Date().toISOString();
-        const row = {
-          log_id: logId,
-          body,
-          status,
-          updated_by: myAdminId,
-          updated_at: now,
-          published_at: status === 'published' ? now : null
-        };
-        const { error } = await sb.from('study_log_feedback').upsert(row, { onConflict: 'log_id' });
-        btn.disabled = false;
-        btn.textContent = originalText;
-        if (error) { alert('저장하지 못했습니다: ' + error.message); return; }
-        const statusEl = editor.querySelector('[data-feedback-status]');
-        statusEl.innerHTML = feedbackStatusHtml(row);
-        if (status === 'published') {
-          statusEl.insertAdjacentHTML('beforeend', ' <span class="hint" data-mail-status>✉️ 알림 메일 보내는 중...</span>');
-          notifyParent(logId).then(({ result, error }) => {
-            const mailEl = statusEl.querySelector('[data-mail-status]');
-            if (!mailEl) return;
-            if (result === 'sent') mailEl.textContent = '✉️ 학부모님께 알림 메일 발송';
-            else if (result === 'skipped') mailEl.textContent = '✉️ 이미 알림 메일을 보냈어요';
-            else if (result === 'off') mailEl.remove();
-            else { mailEl.style.color = 'var(--red)'; mailEl.textContent = '✉️ 알림 메일 실패: ' + (NOTIFY_ERROR_TEXT[error] || error || '알 수 없는 오류') + ' (코칭은 저장됨)'; }
-          });
-          const draftBtn = editor.querySelector('[data-save-feedback="draft"]');
-          if (draftBtn) draftBtn.remove();
-          btn.textContent = '수정해서 다시 보내기';
-          if (onPublished) onPublished(logId);
-        }
+    editor.querySelectorAll('[data-choice]').forEach(b => {
+      b.addEventListener('click', () => {
+        editor.querySelectorAll('[data-choice]').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        editor.setAttribute('data-status', b.getAttribute('data-choice'));
       });
+    });
+    const saveBtn = editor.querySelector('[data-save-check]');
+    saveBtn.addEventListener('click', async () => {
+      const status = editor.getAttribute('data-status');
+      const note = editor.querySelector('[data-check-note]').value.trim();
+      if (!status) { alert('🌟 잘했어요 / ✓ 확인했어요 / 🔁 다시 해 봐요 중 하나를 골라주세요.'); return; }
+      saveBtn.disabled = true;
+      const originalText = saveBtn.textContent;
+      saveBtn.textContent = '저장 중...';
+      const row = { log_id: logId, status, note, checked_by: myAdminId, checked_at: new Date().toISOString() };
+      const { error } = await sb.from('study_log_checks').upsert(row, { onConflict: 'log_id' });
+      saveBtn.disabled = false;
+      if (error) { saveBtn.textContent = originalText; alert('저장하지 못했습니다: ' + error.message); return; }
+      saveBtn.textContent = '검사 수정';
+      editor.querySelector('[data-check-status]').innerHTML = checkStatusHtml(row);
+      if (onChecked) onChecked(logId);
     });
   });
 }
@@ -344,30 +334,26 @@ async function loadPendingCoaching() {
     .from('study_logs')
     .select(columns)
     .order('created_at', { ascending: false })
-    .limit(60), LOG_COLUMNS, ADMIN_EMBEDS);
+    .limit(80), LOG_COLUMNS, ADMIN_EMBEDS);
 
   if (error) {
     wrap.innerHTML = `<p class="empty-note">기록을 불러오지 못했습니다: ${escapeHtml(error.message)}</p>`;
     return;
   }
-  if (logs && logs.length && !Object.prototype.hasOwnProperty.call(logs[0], 'study_log_feedback')) {
-    wrap.innerHTML = '<p class="empty-note">코칭 기능을 쓰려면 Supabase에서 015_study_log_feedback.sql을 먼저 실행해주세요.</p>';
-    return;
-  }
   const pending = (logs || []).filter(log => {
     const fb = feedbackOf(log);
-    return !fb || fb.status !== 'published';
+    return !checkOf(log) && !(fb && fb.status === 'published');
   });
   const countEl = document.getElementById('pendingCount');
   if (countEl) countEl.textContent = pending.length ? `${pending.length}건` : '';
   if (!pending.length) {
-    wrap.innerHTML = '<p class="empty-note">코칭을 기다리는 기록이 없어요. 👍</p>';
+    wrap.innerHTML = '<p class="empty-note">검사를 기다리는 기록이 없어요. 👍</p>';
     return;
   }
   const shown = pending.slice(0, 20);
   const withImages = await withImageUrls(shown);
   wrap.innerHTML = withImages.map(log => `<div data-pending-log="${log.id}">${renderCoachLog(log, studentNameOf(log.student_id))}</div>`).join('')
-    + (pending.length > shown.length ? `<p class="hint">최근 20건만 보여드려요. 나머지 ${pending.length - shown.length}건은 위 기록을 보내면 이어서 보여요.</p>` : '');
+    + (pending.length > shown.length ? `<p class="hint">최근 20건만 보여드려요. 나머지 ${pending.length - shown.length}건은 위 기록을 검사하면 이어서 보여요.</p>` : '');
   bindCoachEditors(wrap, logId => {
     const item = wrap.querySelector(`[data-pending-log="${logId}"]`);
     if (item) {
@@ -376,6 +362,150 @@ async function loadPendingCoaching() {
     }
     const remaining = wrap.querySelectorAll('[data-pending-log]').length - 1;
     if (countEl) countEl.textContent = remaining > 0 ? `${remaining}건` : '';
+  });
+}
+
+// ---------------------------------------------------------------------------
+// 주간 브리핑 (학부모용 / 아이용 따로)
+// ---------------------------------------------------------------------------
+let currentWeek = addDays(weekStartOf(), -7);  // 기본: 지난주
+
+function briefingStatusHtml(b) {
+  if (b && b.status === 'published') {
+    const date = b.published_at ? new Date(b.published_at).toLocaleDateString('ko-KR') : '';
+    return `<span class="status-badge unlocked" style="margin:0;">✓ 보냄${date ? ' · ' + date : ''}</span>`;
+  }
+  if (b && b.body) return '<span class="status-badge pending" style="margin:0;">임시 저장됨</span>';
+  return '<span class="status-badge locked" style="margin:0;">● 보내기 전</span>';
+}
+
+function briefingEditorHtml(studentId, audience, saved, aiText) {
+  const published = saved && saved.status === 'published';
+  const value = saved && saved.body ? saved.body : (aiText || '');
+  const title = audience === 'parent' ? '👪 학부모님께 보낼 브리핑' : '🧒 아이에게 보낼 브리핑';
+  const placeholder = audience === 'parent'
+    ? '한 주 동안 무엇을 얼마나 했는지, 잘한 점, 다음 주에 가정에서 도와주실 점'
+    : '아이에게 직접 하는 말로: 이번 주 잘한 점, 다음 주 한 가지 목표, 응원';
+  return `
+    <div data-brief-editor data-student="${studentId}" data-audience="${audience}">
+      <label>${title}${!(saved && saved.body) && aiText ? ' <span class="ai-tag">🤖 AI 초안</span>' : ''}</label>
+      <textarea data-brief-text placeholder="${placeholder}">${escapeHtml(value)}</textarea>
+      <div class="coach-actions">
+        ${published ? '' : '<button type="button" class="btn-small" data-brief-save="draft">임시 저장</button>'}
+        <button type="button" class="btn-small coach-send" data-brief-save="published">${published ? '수정해서 다시 보내기' : '보내기'}</button>
+        <span data-brief-status>${briefingStatusHtml(saved)}</span>
+      </div>
+    </div>`;
+}
+
+async function loadWeekly() {
+  const wrap = document.getElementById('weeklyWrap');
+  if (!wrap) return;
+  document.getElementById('weekLabel').textContent = weekLabel(currentWeek) + (currentWeek === weekStartOf() ? ' (이번 주)' : currentWeek === addDays(weekStartOf(), -7) ? ' (지난주)' : '');
+  wrap.innerHTML = '<div class="loading" style="padding:24px 0;">불러오는 중...</div>';
+  const weekEnd = addDays(currentWeek, 6);
+  const [logsRes, briefRes, aiRes] = await Promise.all([
+    sb.from('study_logs').select('id, student_id, uploaded_by, study_date, subject, content, minutes_spent, study_log_checks(status, note)')
+      .gte('study_date', currentWeek).lte('study_date', weekEnd)
+      .order('study_date', { ascending: true }),
+    sb.from('weekly_briefings').select('student_id, audience, body, status, published_at').eq('week_start', currentWeek),
+    sb.from('weekly_briefing_ai_drafts').select('student_id, draft_parent, draft_student, teacher_notes').eq('week_start', currentWeek)
+  ]);
+  const err = logsRes.error || briefRes.error;
+  if (err) {
+    wrap.innerHTML = `<p class="empty-note">주간 브리핑을 불러오지 못했어요: ${escapeHtml(err.message)}<br>Supabase에 025 SQL이 적용되어 있는지 확인해 주세요.</p>`;
+    return;
+  }
+  const byStudent = {};
+  const touch = id => (byStudent[id] = byStudent[id] || { logs: [], saved: {}, ai: null });
+  (logsRes.data || []).forEach(l => touch(l.student_id).logs.push(l));
+  (briefRes.data || []).forEach(b => { touch(b.student_id).saved[b.audience] = b; });
+  (aiRes.data || []).forEach(d => { touch(d.student_id).ai = d; });
+  const ids = Object.keys(byStudent).sort((a, b) => studentNameOf(a).localeCompare(studentNameOf(b)));
+  if (!ids.length) {
+    wrap.innerHTML = '<p class="empty-note">이 주에 올라온 기록이 없어요.</p>';
+    return;
+  }
+  const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+  wrap.innerHTML = ids.map(id => {
+    const s = byStudent[id];
+    const total = s.logs.reduce((n, l) => n + (l.minutes_spent || 0), 0);
+    const logLines = s.logs.map(l => {
+      const c = checkOf(l);
+      const lab = c ? CHECK_LABELS[c.status] : null;
+      const d = new Date(l.study_date + 'T00:00:00');
+      return `<li>${d.getMonth() + 1}/${d.getDate()}(${dayNames[d.getDay()]}) ${escapeHtml(l.subject || '')} · ${l.minutes_spent || 0}분${uploaderTag(l)} — ${escapeHtml((l.content || '').slice(0, 60))}
+        ${lab ? `<br><span class="hint">${lab.icon} ${lab.text}${c.note ? ' · ' + escapeHtml(c.note) : ''}</span>` : '<br><span class="hint">● 검사 전</span>'}</li>`;
+    }).join('');
+    return `
+      <div class="brief-student">
+        <h3>${escapeHtml(studentNameOf(id) || '이름 없음')} <span class="hint">기록 ${s.logs.length}건 · 총 ${total}분</span></h3>
+        <ul class="brief-logs">${logLines || '<li>이 주 기록 없음</li>'}</ul>
+        ${s.ai && s.ai.teacher_notes ? `<div class="ai-notes"><div class="ai-notes-title">🤖 AI 주간 메모 <span>선생님만 보여요</span></div><div class="ai-notes-body">${escapeHtml(s.ai.teacher_notes)}</div></div>` : ''}
+        <div class="brief-cols">
+          ${briefingEditorHtml(id, 'parent', s.saved.parent, s.ai && s.ai.draft_parent)}
+          ${briefingEditorHtml(id, 'student', s.saved.student, s.ai && s.ai.draft_student)}
+        </div>
+        <div class="coach-actions" style="margin-top:10px;">
+          <button type="button" class="btn-small coach-send" data-brief-both="${id}">두 개 모두 보내기</button>
+        </div>
+      </div>`;
+  }).join('');
+  bindBriefingEditors(wrap);
+}
+
+async function saveBriefing(editor, status) {
+  const body = editor.querySelector('[data-brief-text]').value.trim();
+  const audience = editor.getAttribute('data-audience');
+  if (!body) { alert((audience === 'parent' ? '학부모님' : '아이') + '께 보낼 브리핑 내용을 먼저 적어주세요.'); return false; }
+  const now = new Date().toISOString();
+  const row = {
+    student_id: editor.getAttribute('data-student'),
+    week_start: currentWeek,
+    audience,
+    body,
+    status,
+    updated_by: myAdminId,
+    updated_at: now,
+    published_at: status === 'published' ? now : null
+  };
+  const { error } = await sb.from('weekly_briefings').upsert(row, { onConflict: 'student_id,week_start,audience' });
+  if (error) { alert('저장하지 못했습니다: ' + error.message); return false; }
+  editor.querySelector('[data-brief-status]').innerHTML = briefingStatusHtml(row);
+  if (status === 'published') {
+    const draftBtn = editor.querySelector('[data-brief-save="draft"]');
+    if (draftBtn) draftBtn.remove();
+    editor.querySelector('[data-brief-save="published"]').textContent = '수정해서 다시 보내기';
+  }
+  return true;
+}
+
+function bindBriefingEditors(wrap) {
+  wrap.querySelectorAll('[data-brief-editor]').forEach(editor => {
+    editor.querySelectorAll('[data-brief-save]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const status = btn.getAttribute('data-brief-save');
+        const who = editor.getAttribute('data-audience') === 'parent' ? '학부모님' : '아이';
+        if (status === 'published' && !confirm(`이 브리핑을 ${who} 화면에 보낼까요?`)) return;
+        btn.disabled = true;
+        await saveBriefing(editor, status);
+        btn.disabled = false;
+      });
+    });
+  });
+  wrap.querySelectorAll('[data-brief-both]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-brief-both');
+      const editors = Array.from(wrap.querySelectorAll(`[data-brief-editor][data-student="${id}"]`));
+      if (editors.some(e => !e.querySelector('[data-brief-text]').value.trim())) {
+        alert('학부모님용과 아이용 브리핑을 모두 적어주세요.');
+        return;
+      }
+      if (!confirm('학부모님용은 학부모님께, 아이용은 아이에게 보낼까요?')) return;
+      btn.disabled = true;
+      for (const e of editors) { if (!(await saveBriefing(e, 'published'))) break; }
+      btn.disabled = false;
+    });
   });
 }
 
@@ -441,9 +571,17 @@ function render(list) {
   contentEl.innerHTML = `
     <h1>학생·학부모 관리</h1>
     <p class="sub">가입된 전체 계정 목록입니다.</p>
-    <h2 style="font-size:22px;margin-bottom:6px;">📝 코칭 대기 <span id="pendingCount" style="font-size:15px;color:var(--red);"></span></h2>
-    <p class="hint" style="margin-bottom:14px;">학생이 올린 기록 중 아직 코칭을 보내지 않은 기록이에요. 최신 순입니다.</p>
+    <h2 style="font-size:22px;margin-bottom:6px;">✅ 숙제 검사 대기 <span id="pendingCount" style="font-size:15px;color:var(--red);"></span></h2>
+    <p class="hint" style="margin-bottom:14px;">아직 검사하지 않은 기록이에요. 최신 순입니다. 검사 결과와 한 줄 메모는 아이와 학부모님 모두 봐요.</p>
     <div id="pendingCoachWrap"><div class="loading" style="padding:24px 0;">불러오는 중...</div></div>
+    <h2 style="margin-top:36px;font-size:22px;margin-bottom:6px;">📬 주간 브리핑</h2>
+    <p class="hint" style="margin-bottom:14px;">한 주(월~일)를 정리해서 학부모님용과 아이용을 따로 보내요. 학부모님용은 학부모님만, 아이용은 아이만 봐요. 매주 월요일 아침에 AI가 지난주 초안을 써 둬요.</p>
+    <div class="week-nav">
+      <button type="button" class="btn-small" id="weekPrev">◀ 이전 주</button>
+      <strong id="weekLabel"></strong>
+      <button type="button" class="btn-small" id="weekNext">다음 주 ▶</button>
+    </div>
+    <div id="weeklyWrap"></div>
     <h2 style="margin-top:36px;font-size:22px;margin-bottom:12px;">전체 계정</h2>
     <div class="toolbar">
       <input type="text" id="searchInput" placeholder="이름 또는 이메일로 검색">
@@ -458,6 +596,9 @@ function render(list) {
   bindTableEvents();
   bindDeletionEvents();
   loadPendingCoaching();
+  document.getElementById('weekPrev').addEventListener('click', () => { currentWeek = addDays(currentWeek, -7); loadWeekly(); });
+  document.getElementById('weekNext').addEventListener('click', () => { currentWeek = addDays(currentWeek, 7); loadWeekly(); });
+  loadWeekly();
 
   document.getElementById('searchInput').addEventListener('input', (e) => {
     const q = e.target.value.trim().toLowerCase();
