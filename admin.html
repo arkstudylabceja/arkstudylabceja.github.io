@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>관리자 | ARK STUDY LAB</title>
 <meta name="robots" content="noindex,nofollow">
-<link rel="stylesheet" href="app-style.css?v=20261117e">
+<link rel="stylesheet" href="app-style.css?v=20261206a">
 </head>
 <body>
 
@@ -30,13 +30,14 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-client.js"></script>
 <script src="study-feedback.js?v=20261117e"></script>
+<script src="study-log-form.js?v=20261206a"></script>
 <script>
 const contentEl = document.getElementById('content');
 let allProfiles = [];
 let deletionRequests = [];
 let myAdminId = null;
 const IMAGE_BUCKET = 'study-log-images';
-const LOG_COLUMNS = 'id, student_id, study_date, subject, content, minutes_spent, image_path, created_at';
+const LOG_COLUMNS = 'id, student_id, uploaded_by, study_date, subject, content, minutes_spent, image_path, created_at';
 const ADMIN_FEEDBACK_COLUMNS = 'body, status, published_at, updated_at';
 const ADMIN_EMBEDS = ['study_log_feedback(' + ADMIN_FEEDBACK_COLUMNS + ')', IMAGES_EMBED];
 
@@ -237,9 +238,11 @@ function renderCoachLog(log, studentName) {
   const useAiDraft = ai && !(fb && fb.body);
   const textareaValue = fb && fb.body ? fb.body : (ai ? ai.draft_for_parent : '');
   return `
-    <div class="log-entry" style="margin-bottom:10px;">
+    <div class="log-entry" style="margin-bottom:10px;" data-log-entry="${log.id}">
       <div class="log-main">
-        <div class="log-date">${log.study_date}${log.subject ? ' · ' + escapeHtml(log.subject) : ''}${studentName ? ' · <strong>' + escapeHtml(studentName) + '</strong>' : ''}</div>
+        <div class="log-date">${log.study_date}${log.subject ? ' · ' + escapeHtml(log.subject) : ''}${studentName ? ' · <strong>' + escapeHtml(studentName) + '</strong>' : ''}${uploaderTag(log)}
+          <button type="button" class="btn-small" style="float:right;" data-admin-delete="${log.id}" data-image-paths="${encodeURIComponent(JSON.stringify(log.imagePaths || []))}">🗑 기록 삭제</button>
+        </div>
         <div class="log-content">${escapeHtml(log.content)}</div>
         ${log.minutes_spent ? `<div class="log-minutes">⏱ ${log.minutes_spent}분</div>` : ''}
         ${renderLogImages(log.imageUrls, '학생 개인 자료실 공부 사진')}
@@ -258,7 +261,36 @@ function renderCoachLog(log, studentName) {
     </div>`;
 }
 
+function bindAdminDelete(container, onDeleted) {
+  container.querySelectorAll('[data-admin-delete]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('이 기록을 삭제할까요?\n사진, 코칭, AI 초안도 함께 지워지고 되돌릴 수 없어요.')) return;
+      const id = btn.getAttribute('data-admin-delete');
+      let imagePaths = [];
+      try { imagePaths = JSON.parse(decodeURIComponent(btn.getAttribute('data-image-paths') || '%5B%5D')); } catch (e) { imagePaths = []; }
+      btn.disabled = true;
+      btn.textContent = '삭제 중...';
+      const { data: deleted, error } = await sb.from('study_logs').delete().eq('id', id).select('id');
+      if (error || !deleted || !deleted.length) {
+        btn.disabled = false;
+        btn.textContent = '🗑 기록 삭제';
+        alert(error
+          ? '삭제하지 못했습니다: ' + error.message
+          : '삭제 권한이 없어요. Supabase에서 023_admin_delete_study_logs.sql을 먼저 실행해주세요.');
+        return;
+      }
+      if (imagePaths.length) await sb.storage.from(IMAGE_BUCKET).remove(imagePaths);
+      const entry = btn.closest('[data-pending-log]') || btn.closest('[data-log-entry]');
+      if (entry) entry.remove();
+      if (onDeleted) onDeleted(id);
+    });
+  });
+}
+
 function bindCoachEditors(container, onPublished) {
+  bindAdminDelete(container, () => {
+    if (container.id === 'pendingCoachWrap') loadPendingCoaching();
+  });
   container.querySelectorAll('.coach-editor').forEach(editor => {
     const logId = editor.getAttribute('data-log-id');
     editor.querySelectorAll('[data-save-feedback]').forEach(btn => {

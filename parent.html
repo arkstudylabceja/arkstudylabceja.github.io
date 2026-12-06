@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>학부모 강의실 | ARK STUDY LAB</title>
 <meta name="robots" content="noindex,nofollow">
-<link rel="stylesheet" href="app-style.css?v=20261117e">
+<link rel="stylesheet" href="app-style.css?v=20261206a">
 </head>
 <body>
 
@@ -29,9 +29,11 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-client.js"></script>
 <script src="study-feedback.js?v=20261117e"></script>
+<script src="study-log-form.js?v=20261206a"></script>
 <script>
 const contentEl = document.getElementById('content');
 const IMAGE_BUCKET = 'study-log-images';
+let myParentId = null;
 
 async function init() {
   const { data: { session } } = await sb.auth.getSession();
@@ -63,6 +65,7 @@ async function init() {
   }
 
   document.getElementById('userName').textContent = profile.name + '님';
+  myParentId = profile.id;
 
   render(profile);
 }
@@ -100,11 +103,16 @@ function render(profile) {
       ${profile.course_completed ? '수강 완료됨' : '수강 완료 처리하기'}
     </button>
 
+    <h2 style="margin-top:36px;font-size:18px;color:var(--navy-deep);margin-bottom:6px;">✏️ 자녀 공부 기록 올리기</h2>
+    <p class="hint" style="margin-bottom:16px;">자녀가 직접 올리기 어려운 날에는 학부모님이 대신 올려 주세요. 자녀의 개인 자료실에도 함께 보이고, 선생님이 똑같이 코칭해 드려요.</p>
+    <div id="parentUpload"><div class="loading" style="padding:24px 0;">불러오는 중...</div></div>
+
     <h2 style="margin-top:36px;font-size:18px;color:var(--navy-deep);margin-bottom:16px;">📂 자녀 학습 기록</h2>
     <div id="childLogs"><div class="loading">불러오는 중...</div></div>
   `;
 
   loadChildLogs();
+  loadParentUpload(profile);
   loadChildConsent();
 
   const completeBtn = document.getElementById('completeBtn');
@@ -171,6 +179,41 @@ async function loadChildConsent() {
   });
 }
 
+async function loadParentUpload(profile) {
+  const wrap = document.getElementById('parentUpload');
+  if (!profile.course_completed) {
+    wrap.innerHTML = '<p class="empty-note">위의 학부모 강의를 수강 완료하시면 자녀 공부 기록을 올릴 수 있어요.</p>';
+    return;
+  }
+  const { data: children, error } = await sb.rpc('get_my_children_consent');
+  if (error) {
+    wrap.innerHTML = `<p class="empty-note">자녀 정보를 불러오지 못했습니다: ${escapeHtml(error.message)}</p>`;
+    return;
+  }
+  const approved = (children || []).filter(c => c.guardian_consent_at);
+  if (!approved.length) {
+    wrap.innerHTML = '<p class="empty-note">위의 "자녀 계정 승인"을 먼저 마치시면 자녀 공부 기록을 올릴 수 있어요.</p>';
+    return;
+  }
+  wrap.innerHTML = `
+    <div class="form-group">
+      <label>누구의 기록인가요?<span class="req">*</span></label>
+      ${approved.length === 1
+        ? `<div class="child-pick-one">👦 ${escapeHtml(approved[0].child_name)}</div>`
+        : `<select id="childPick" required>
+             <option value="">자녀를 골라주세요</option>
+             ${approved.map(c => `<option value="${c.child_id}">${escapeHtml(c.child_name)}</option>`).join('')}
+           </select>`}
+    </div>
+    <div id="parentFormWrap"></div>`;
+  mountStudyLogForm(document.getElementById('parentFormWrap'), {
+    getStudentId: () => approved.length === 1 ? approved[0].child_id : document.getElementById('childPick').value,
+    onSaved: loadChildLogs,
+    submitLabel: '자녀 기록 올리기',
+    contentHint: '교재 이름, 단원, 문제 번호를 적어 주시면 선생님이 더 자세히 봐 드릴 수 있어요. 자녀가 한 말이나 공부하는 모습도 적어 주시면 좋아요.'
+  });
+}
+
 async function loadChildLogs() {
   const el = document.getElementById('childLogs');
   const { data: logs, error } = await selectWithEmbeds(columns => sb
@@ -178,7 +221,7 @@ async function loadChildLogs() {
     .select(columns)
     .order('study_date', { ascending: false })
     .order('created_at', { ascending: false })
-    .limit(5), 'id, study_date, subject, content, minutes_spent, image_path, profiles(name)', [FEEDBACK_EMBED_PUBLIC, IMAGES_EMBED]);
+    .limit(10), 'id, student_id, uploaded_by, study_date, subject, content, minutes_spent, image_path, profiles!study_logs_student_id_fkey(name)', [FEEDBACK_EMBED_PUBLIC, IMAGES_EMBED]);
 
   if (error) {
     el.innerHTML = `<p class="empty-note">기록을 불러오지 못했습니다: ${error.message}</p>`;
@@ -186,7 +229,7 @@ async function loadChildLogs() {
   }
 
   if (!logs || logs.length === 0) {
-    el.innerHTML = '<p class="empty-note">아직 자녀가 남긴 학습 기록이 없어요.</p>';
+    el.innerHTML = '<p class="empty-note">아직 학습 기록이 없어요.</p>';
     return;
   }
 
@@ -195,14 +238,33 @@ async function loadChildLogs() {
   el.innerHTML = logsWithImages.map(log => `
     <div class="log-entry">
       <div class="log-main">
-        <div class="log-date">${log.study_date}${log.subject ? ' · ' + escapeHtml(log.subject) : ''}${log.profiles ? ' · ' + escapeHtml(log.profiles.name) : ''}</div>
+        <div class="log-date">${log.study_date}${log.subject ? ' · ' + escapeHtml(log.subject) : ''}${log.profiles ? ' · ' + escapeHtml(log.profiles.name) : ''}${uploaderTag(log)}</div>
         <div class="log-content">${escapeHtml(log.content)}</div>
         ${log.minutes_spent ? `<div class="log-minutes">⏱ ${log.minutes_spent}분</div>` : ''}
         ${renderLogImages(log.imageUrls, '자녀 공부 사진')}
         ${renderPublishedFeedback(log)}
       </div>
+      ${log.uploaded_by === myParentId ? `<button class="btn-small" data-delete-log="${log.id}" data-image-paths="${encodeURIComponent(JSON.stringify(log.imagePaths || []))}">삭제</button>` : ''}
     </div>
   `).join('');
+
+  el.querySelectorAll('[data-delete-log]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('학부모님이 올린 이 기록을 삭제할까요?')) return;
+      const id = btn.getAttribute('data-delete-log');
+      let imagePaths = [];
+      try { imagePaths = JSON.parse(decodeURIComponent(btn.getAttribute('data-image-paths') || '%5B%5D')); } catch (e) { imagePaths = []; }
+      btn.disabled = true;
+      const { data: deleted, error: delError } = await sb.from('study_logs').delete().eq('id', id).select('id');
+      if (delError || !deleted || !deleted.length) {
+        btn.disabled = false;
+        alert('삭제하지 못했습니다' + (delError ? ': ' + delError.message : '.'));
+        return;
+      }
+      if (imagePaths.length) await sb.storage.from(IMAGE_BUCKET).remove(imagePaths);
+      await loadChildLogs();
+    });
+  });
 }
 
 function escapeHtml(str) {

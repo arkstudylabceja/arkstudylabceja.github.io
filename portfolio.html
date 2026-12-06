@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>학생 개인 자료실 | ARK STUDY LAB</title>
 <meta name="robots" content="noindex,nofollow">
-<link rel="stylesheet" href="app-style.css?v=20261117e">
+<link rel="stylesheet" href="app-style.css?v=20261206a">
 </head>
 <body>
 
@@ -27,6 +27,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-client.js"></script>
 <script src="study-feedback.js?v=20261117e"></script>
+<script src="study-log-form.js?v=20261206a"></script>
 <script>
 const contentEl = document.getElementById('content');
 let myId = null;
@@ -117,183 +118,14 @@ function renderShell() {
   contentEl.innerHTML = `
     <h1>📂 내 개인 자료실</h1>
     <p class="sub">오늘 공부한 내용을 기록하고, 꾸준히 쌓아가 보세요.</p>
-
-    <div id="msg" class="msg"></div>
-
-    <form id="logForm">
-      <div class="form-row">
-        <div class="form-group">
-          <label>날짜</label>
-          <input type="date" id="studyDate" required>
-        </div>
-        <div class="form-group">
-          <label>과목 (선택)</label>
-          <input type="text" id="subject" placeholder="예: 수학, 영어">
-        </div>
-      </div>
-      <div class="form-group">
-        <label>공부한 내용</label>
-        <textarea id="studyContent" required placeholder="오늘 무엇을 공부했는지 적어보세요"></textarea>
-      </div>
-      <div class="form-group">
-        <label>공부 시간(분, 선택)</label>
-        <input type="number" id="minutes" min="0" placeholder="예: 60">
-      </div>
-      <div class="form-group">
-        <label>공부 사진 (선택, 최대 10장)</label>
-        <input id="studyImage" type="file" accept="image/*" multiple style="display:none;">
-        <button type="button" class="btn btn-secondary" id="addPhotoBtn" style="width:auto;padding:10px 18px;">📷 사진 추가</button>
-        <div class="hint">한 장씩 추가해도 되고, 여러 장을 한 번에 골라도 돼요. 사진은 자동으로 용량을 줄여서 저장해요.</div>
-        <div class="photo-preview" id="photoPreview"></div>
-      </div>
-      <button type="submit" class="btn" id="submitBtn">기록 남기기</button>
-    </form>
-
+    <div id="formWrap"></div>
     <h2 style="margin-top:36px;font-size:18px;color:var(--navy-deep);margin-bottom:16px;">지난 기록</h2>
     <div id="logList"><div class="loading">불러오는 중...</div></div>
   `;
-
-  document.getElementById('studyDate').valueAsDate = new Date();
-
-  document.getElementById('addPhotoBtn').addEventListener('click', () => {
-    if (selectedPhotos.length >= MAX_PHOTOS_PER_LOG) {
-      showMsg(`사진은 ${MAX_PHOTOS_PER_LOG}장까지 올릴 수 있어요.`, 'error');
-      return;
-    }
-    document.getElementById('studyImage').click();
+  mountStudyLogForm(document.getElementById('formWrap'), {
+    getStudentId: () => myId,
+    onSaved: loadLogs
   });
-
-  document.getElementById('studyImage').addEventListener('change', (e) => {
-    const files = Array.from(e.target.files || []);
-    const room = MAX_PHOTOS_PER_LOG - selectedPhotos.length;
-    files.slice(0, room).forEach(f => selectedPhotos.push({ file: f, url: URL.createObjectURL(f) }));
-    if (files.length > room) showMsg(`사진은 ${MAX_PHOTOS_PER_LOG}장까지만 올릴 수 있어서 ${files.length - room}장은 빠졌어요.`, 'error');
-    e.target.value = '';
-    renderPhotoPreview();
-  });
-
-  document.getElementById('logForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const submitBtn = document.getElementById('submitBtn');
-    submitBtn.disabled = true;
-    submitBtn.textContent = '저장 중...';
-
-    const study_date = document.getElementById('studyDate').value;
-    const subject = document.getElementById('subject').value.trim();
-    const content = document.getElementById('studyContent').value.trim();
-    const minutesRaw = document.getElementById('minutes').value;
-    const minutes_spent = minutesRaw ? parseInt(minutesRaw, 10) : null;
-    const originals = selectedPhotos.map(p => p.file);
-    const resetBtn = () => { submitBtn.disabled = false; submitBtn.textContent = '기록 남기기'; };
-
-    if (originals.length > MAX_PHOTOS_PER_LOG) {
-      resetBtn();
-      showMsg(`사진은 한 번에 ${MAX_PHOTOS_PER_LOG}장까지 올릴 수 있어요.`, 'error');
-      return;
-    }
-    if (originals.some(f => f.size > PHOTO_RAW_MAX_BYTES)) {
-      resetBtn();
-      showMsg('너무 큰 사진이 있어요. 30MB 이하 사진만 올려주세요.', 'error');
-      return;
-    }
-
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-    const extensionByType = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
-    const uploadedPaths = [];
-    for (let i = 0; i < originals.length; i++) {
-      submitBtn.textContent = `사진 올리는 중... (${i + 1}/${originals.length})`;
-      const imageFile = await shrinkPhoto(originals[i]);
-      if (!allowedTypes.includes(imageFile.type) || imageFile.size > PHOTO_MAX_BYTES) {
-        if (uploadedPaths.length) await sb.storage.from(IMAGE_BUCKET).remove(uploadedPaths);
-        resetBtn();
-        showMsg(`${i + 1}번째 사진은 올릴 수 없는 형식이에요. 카메라 앱에서 JPG로 저장한 사진을 올려주세요.`, 'error');
-        return;
-      }
-      const path = `${myId}/${crypto.randomUUID()}.${extensionByType[imageFile.type] || 'jpg'}`;
-      const { error: uploadError } = await sb.storage.from(IMAGE_BUCKET).upload(path, imageFile, {
-        cacheControl: '3600', contentType: imageFile.type, upsert: false
-      });
-      if (uploadError) {
-        if (uploadedPaths.length) await sb.storage.from(IMAGE_BUCKET).remove(uploadedPaths);
-        resetBtn();
-        showMsg('사진 업로드 실패: ' + uploadError.message, 'error');
-        return;
-      }
-      uploadedPaths.push(path);
-    }
-    submitBtn.textContent = '저장 중...';
-    const imagePath = uploadedPaths[0] || null;
-
-    const { data: inserted, error } = await sb.from('study_logs').insert({
-      student_id: myId,
-      study_date,
-      subject: subject || null,
-      content,
-      minutes_spent,
-      image_path: imagePath
-    }).select('id').single();
-
-    submitBtn.disabled = false;
-    submitBtn.textContent = '기록 남기기';
-
-    if (error) {
-      if (uploadedPaths.length) await sb.storage.from(IMAGE_BUCKET).remove(uploadedPaths);
-      showMsg('저장 실패: ' + error.message, 'error');
-      return;
-    }
-
-    if (uploadedPaths.length) {
-      const { error: imgError } = await sb.from('study_log_images').insert(
-        uploadedPaths.map((path, i) => ({ log_id: inserted.id, image_path: path, sort_order: i }))
-      );
-      if (imgError && uploadedPaths.length > 1) {
-        showMsg('기록은 저장됐지만 두 번째 사진부터는 저장하지 못했어요: ' + imgError.message, 'error');
-        document.getElementById('logForm').reset();
-        clearSelectedPhotos();
-        document.getElementById('studyDate').valueAsDate = new Date();
-        await loadLogs();
-        return;
-      }
-    }
-
-    showMsg('기록이 저장되었습니다.', 'success');
-    document.getElementById('logForm').reset();
-    clearSelectedPhotos();
-    document.getElementById('studyDate').valueAsDate = new Date();
-    await loadLogs();
-  });
-}
-
-let selectedPhotos = [];
-
-function renderPhotoPreview() {
-  const preview = document.getElementById('photoPreview');
-  preview.innerHTML = selectedPhotos.map((p, i) => `
-    <div class="photo-thumb">
-      <img src="${p.url}" alt="고른 사진 ${i + 1}">
-      <button type="button" data-remove-photo="${i}" aria-label="사진 빼기">×</button>
-    </div>`).join('')
-    + (selectedPhotos.length ? `<div class="hint" style="width:100%;">${selectedPhotos.length}장 골랐어요 (최대 ${MAX_PHOTOS_PER_LOG}장)</div>` : '');
-  preview.querySelectorAll('[data-remove-photo]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const i = parseInt(btn.getAttribute('data-remove-photo'), 10);
-      URL.revokeObjectURL(selectedPhotos[i].url);
-      selectedPhotos.splice(i, 1);
-      renderPhotoPreview();
-    });
-  });
-}
-
-function clearSelectedPhotos() {
-  selectedPhotos.forEach(p => URL.revokeObjectURL(p.url));
-  selectedPhotos = [];
-  renderPhotoPreview();
-}
-
-function showMsg(text, type) {
-  const el = document.getElementById('msg');
-  el.textContent = text;
-  el.className = 'msg show ' + type;
 }
 
 async function loadLogs() {
@@ -320,7 +152,7 @@ async function loadLogs() {
   listEl.innerHTML = logsWithImages.map(log => `
     <div class="log-entry" data-id="${log.id}">
       <div class="log-main">
-        <div class="log-date">${log.study_date}${log.subject ? ' · ' + escapeHtml(log.subject) : ''}</div>
+        <div class="log-date">${log.study_date}${log.subject ? ' · ' + escapeHtml(log.subject) : ''}${uploaderTag(log)}</div>
         <div class="log-content">${escapeHtml(log.content)}</div>
         ${log.minutes_spent ? `<div class="log-minutes">⏱ ${log.minutes_spent}분</div>` : ''}
         ${renderLogImages(log.imageUrls, '개인 자료실 공부 사진')}
