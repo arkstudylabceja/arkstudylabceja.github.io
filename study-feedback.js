@@ -238,3 +238,24 @@ async function renderWeeklyBriefings(el, opts) {
       <div class="briefing-body">${feedbackEscape(b.body)}</div>
     </details>`).join('');
 }
+
+// 주간 브리핑(학부모용)을 보낸 뒤 학부모 알림 메일 요청. 결과: 'sent' | 'skipped' | 'off' | 'failed'
+async function notifyParentBriefing(studentId, weekStart) {
+  if (!PARENT_NOTIFY_URL) return { result: 'off' };
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return { result: 'failed', error: 'not_logged_in' };
+    const res = await fetch(PARENT_NOTIFY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ type: 'briefing', student_id: studentId, week_start: weekStart, access_token: session.access_token })
+    });
+    const json = await res.json();
+    if (json.ok) return { result: json.skipped ? 'skipped' : 'sent' };
+    // 예전 버전 메일 프로그램은 브리핑 요청을 몰라서 bad_request를 돌려줌
+    if (json.error === 'bad_request') return { result: 'failed', error: 'old_script' };
+    return { result: 'failed', error: json.error };
+  } catch (e) {
+    return { result: 'failed', error: String(e && e.message || e) };
+  }
+}
