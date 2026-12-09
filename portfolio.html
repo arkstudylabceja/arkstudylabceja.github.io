@@ -27,7 +27,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-client.js"></script>
 <script src="study-feedback.js?v=20261206c"></script>
-<script src="study-log-form.js?v=20261206a"></script>
+<script src="study-log-form.js?v=20261209a"></script>
 <script>
 const contentEl = document.getElementById('content');
 let myId = null;
@@ -164,9 +164,25 @@ async function loadLogs() {
         ${renderLogImages(log.imageUrls, '개인 자료실 공부 사진')}
         ${renderCheckResult(log)}
       </div>
-      <button class="btn-small" data-delete="${log.id}" data-image-paths="${encodeURIComponent(JSON.stringify(log.imagePaths || []))}">삭제</button>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <button class="btn-small" data-edit="${log.id}">수정</button>
+        <button class="btn-small" data-delete="${log.id}" data-image-paths="${encodeURIComponent(JSON.stringify(log.imagePaths || []))}">삭제</button>
+      </div>
     </div>
   `).join('');
+
+  listEl.querySelectorAll('[data-edit]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const log = logsWithImages.find(l => l.id === btn.getAttribute('data-edit'));
+      const entry = btn.closest('.log-entry');
+      if (!log || !entry) return;
+      entry.innerHTML = '<div class="log-edit" style="width:100%;"></div>';
+      mountStudyLogEditForm(entry.querySelector('.log-edit'), log, {
+        onSaved: loadLogs,
+        onCancel: loadLogs
+      });
+    });
+  });
 
   listEl.querySelectorAll('[data-delete]').forEach(btn => {
     btn.addEventListener('click', async () => {
