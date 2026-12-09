@@ -25,8 +25,9 @@
 
     <form id="loginForm" autocomplete="off">
       <div class="form-group">
-        <label>이메일</label>
-        <input type="text" id="email" name="ark_email_field" required placeholder="example@email.com" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <label>이메일 또는 아이디</label>
+        <input type="text" id="email" name="ark_email_field" required placeholder="이메일 (자녀는 아이디)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+        <div class="hint">학부모님은 이메일로, 학부모님이 만들어 준 자녀 계정은 아이디로 로그인해요.</div>
       </div>
       <div class="form-group">
         <label>비밀번호</label>
@@ -41,7 +42,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="supabase-client.js"></script>
+<script src="supabase-client.js?v=20261209a"></script>
 <script>
 function showMsg(text, type) {
   const el = document.getElementById('msg');
@@ -55,7 +56,8 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   submitBtn.disabled = true;
   submitBtn.textContent = '로그인 중...';
 
-  const email = document.getElementById('email').value.trim();
+  const typed = document.getElementById('email').value.trim();
+  const email = typed.includes('@') ? typed : childIdToEmail(typed);
   const password = document.getElementById('password').value;
 
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
@@ -100,6 +102,11 @@ document.getElementById('forgotLink').addEventListener('click', async (e) => {
 
   if (!email) {
     showMsg('먼저 이메일을 입력한 뒤 눌러주세요.', 'error');
+    return;
+  }
+
+  if (!email.includes('@')) {
+    showMsg('아이디로 로그인하는 자녀 계정은 학부모님이 학부모 화면의 "자녀 계정"에서 비밀번호를 다시 정해 주세요.', 'error');
     return;
   }
 

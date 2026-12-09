@@ -27,13 +27,15 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="supabase-client.js"></script>
+<script src="supabase-client.js?v=20261209a"></script>
 <script src="study-feedback.js?v=20261206c"></script>
 <script src="study-log-form.js?v=20261206a"></script>
 <script>
 const contentEl = document.getElementById('content');
 const IMAGE_BUCKET = 'study-log-images';
 let myParentId = null;
+let currentProfile = null;
+const MAX_CHILDREN = 5;
 
 async function init() {
   const { data: { session } } = await sb.auth.getSession();
@@ -103,6 +105,10 @@ function render(profile) {
       ${profile.course_completed ? '수강 완료됨' : '수강 완료 처리하기'}
     </button>
 
+    <h2 style="margin-top:36px;font-size:18px;color:var(--navy-deep);margin-bottom:6px;">👧 자녀 계정 만들기</h2>
+    <p class="hint" style="margin-bottom:16px;">학부모 강의를 수강 완료하시면 자녀 계정을 직접 만들 수 있어요. 아이는 이메일 없이 아이디와 비밀번호로 로그인하고, 만들어진 계정은 바로 학부모님 계정에 연결·승인돼요. 아이의 개인 자료실에 공부 기록을 올릴 수 있어요.</p>
+    <div id="childAccounts"><div class="loading" style="padding:24px 0;">불러오는 중...</div></div>
+
     <h2 style="margin-top:36px;font-size:18px;color:var(--navy-deep);margin-bottom:6px;">✏️ 자녀 공부 기록 올리기</h2>
     <p class="hint" style="margin-bottom:16px;">자녀가 직접 올리기 어려운 날에는 학부모님이 대신 올려 주세요. 자녀의 개인 자료실에도 함께 보이고, 선생님이 똑같이 코칭해 드려요.</p>
     <div id="parentUpload"><div class="loading" style="padding:24px 0;">불러오는 중...</div></div>
@@ -115,7 +121,9 @@ function render(profile) {
     <div id="childLogs"><div class="loading">불러오는 중...</div></div>
   `;
 
+  currentProfile = profile;
   loadChildLogs();
+  loadChildAccounts(profile);
   loadParentUpload(profile);
   loadParentBriefings();
   loadChildConsent();
@@ -141,6 +149,132 @@ function render(profile) {
   }
 }
 
+async function functionErrorMessage(error) {
+  try {
+    const body = await error.context.json();
+    if (body && body.error) return body.error;
+  } catch (e) { /* 응답 내용을 읽지 못하면 아래 기본 문구 사용 */ }
+  return '요청에 실패했습니다. 잠시 후 다시 시도해주세요.';
+}
+
+function showChildAcctMsg(text, type) {
+  const el = document.getElementById('childAcctMsg');
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'msg show ' + type;
+}
+
+async function loadChildAccounts(profile) {
+  const wrap = document.getElementById('childAccounts');
+  if (!profile.course_completed) {
+    wrap.innerHTML = '<p class="empty-note">위의 학부모 강의를 수강 완료하시면 자녀 계정을 만들 수 있어요.</p>';
+    return;
+  }
+
+  const { data: children, error } = await sb.rpc('get_my_children_consent');
+  if (error) {
+    wrap.innerHTML = `<p class="empty-note">자녀 정보를 불러오지 못했습니다: ${escapeHtml(error.message)}</p>`;
+    return;
+  }
+  const list = children || [];
+
+  const listHtml = list.length === 0
+    ? '<p class="empty-note">아직 연결된 자녀 계정이 없어요. 아래에서 만들어 주세요.</p>'
+    : list.map(child => {
+        const loginId = childIdFromEmail(child.child_email);
+        return `
+        <div style="padding:12px 0;border-bottom:1px solid #e2e5ee;">
+          <strong>${escapeHtml(child.child_name)}</strong>
+          <div class="hint">${loginId
+            ? `로그인 아이디: <b>${escapeHtml(loginId)}</b>`
+            : `로그인 이메일: ${escapeHtml(child.child_email)}`}</div>
+          ${loginId ? `
+            <button type="button" class="btn-small" style="margin-top:8px;" data-reset-open="${child.child_id}">비밀번호 다시 정하기</button>
+            <div data-reset-wrap="${child.child_id}" hidden style="margin-top:8px;">
+              <input type="password" data-reset-input="${child.child_id}" minlength="8" placeholder="새 비밀번호 (8자 이상)" autocomplete="new-password" style="padding:8px 10px;border:1.5px solid #e2e5ee;border-radius:8px;">
+              <button type="button" class="btn-small" data-reset-save="${child.child_id}">저장</button>
+            </div>` : ''}
+        </div>`;
+      }).join('');
+
+  const formHtml = list.length >= MAX_CHILDREN
+    ? `<p class="hint" style="margin-top:12px;">자녀 계정은 최대 ${MAX_CHILDREN}개까지 만들 수 있어요.</p>`
+    : `
+      <form id="childAcctForm" style="margin-top:18px;">
+        <div class="form-group">
+          <label>자녀 이름<span class="req">*</span></label>
+          <input type="text" id="childName" required maxlength="30" placeholder="예: 김하늘">
+        </div>
+        <div class="form-group">
+          <label>아이디<span class="req">*</span></label>
+          <input type="text" id="childLoginId" required maxlength="20" pattern="[a-z0-9_]{4,20}" autocapitalize="off" autocomplete="off" placeholder="영문 소문자·숫자·밑줄, 4~20자">
+          <div class="hint">아이가 로그인할 때 이메일 칸에 이 아이디를 입력해요.</div>
+        </div>
+        <div class="form-group">
+          <label>비밀번호<span class="req">*</span></label>
+          <input type="password" id="childPassword" required minlength="8" autocomplete="new-password" placeholder="8자 이상">
+        </div>
+        <div class="form-group">
+          <label>비밀번호 확인<span class="req">*</span></label>
+          <input type="password" id="childPassword2" required minlength="8" autocomplete="new-password" placeholder="한 번 더 입력해주세요">
+        </div>
+        <label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-size:13px;"><input type="checkbox" id="childConsent" required style="width:auto;margin-top:3px;"> <span><a href="privacy.html" target="_blank" rel="noopener" style="text-decoration:underline;">개인정보처리방침</a>과 <a href="terms.html" target="_blank" rel="noopener" style="text-decoration:underline;">서비스 이용안내</a>를 확인했으며, 법정대리인으로서 자녀의 서비스 이용에 동의합니다.</span></label>
+        <button type="submit" class="btn" id="childAcctBtn">자녀 계정 만들기</button>
+      </form>`;
+
+  wrap.innerHTML = `<div id="childAcctMsg" class="msg"></div>${listHtml}${formHtml}`;
+
+  const form = document.getElementById('childAcctForm');
+  if (form) form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = document.getElementById('childName').value.trim();
+    const loginId = document.getElementById('childLoginId').value.trim().toLowerCase();
+    const password = document.getElementById('childPassword').value;
+    const password2 = document.getElementById('childPassword2').value;
+    const consent = document.getElementById('childConsent').checked;
+    if (password !== password2) { showChildAcctMsg('입력한 두 비밀번호가 서로 달라요.', 'error'); return; }
+
+    const btn = document.getElementById('childAcctBtn');
+    btn.disabled = true;
+    btn.textContent = '만드는 중...';
+    const { data, error: invokeError } = await sb.functions.invoke('create-child-account', {
+      body: { name, loginId, password, consent }
+    });
+    if (invokeError) {
+      showChildAcctMsg(await functionErrorMessage(invokeError), 'error');
+      btn.disabled = false;
+      btn.textContent = '자녀 계정 만들기';
+      return;
+    }
+    await loadChildAccounts(currentProfile);
+    showChildAcctMsg(`${data.name} 계정을 만들었어요. 아이는 로그인 화면의 이메일 칸에 아이디 "${data.login_id}"와 방금 정한 비밀번호를 입력하면 돼요.`, 'success');
+    loadChildConsent();
+    loadParentUpload(currentProfile);
+    loadParentBriefings();
+  });
+
+  wrap.querySelectorAll('[data-reset-open]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const box = wrap.querySelector(`[data-reset-wrap="${btn.getAttribute('data-reset-open')}"]`);
+      box.hidden = !box.hidden;
+    });
+  });
+  wrap.querySelectorAll('[data-reset-save]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const childId = btn.getAttribute('data-reset-save');
+      const password = wrap.querySelector(`[data-reset-input="${childId}"]`).value;
+      if (password.length < 8) { showChildAcctMsg('비밀번호는 8자 이상으로 입력해주세요.', 'error'); return; }
+      btn.disabled = true;
+      const { error: resetError } = await sb.functions.invoke('reset-child-password', { body: { childId, password } });
+      btn.disabled = false;
+      if (resetError) { showChildAcctMsg(await functionErrorMessage(resetError), 'error'); return; }
+      wrap.querySelector(`[data-reset-input="${childId}"]`).value = '';
+      wrap.querySelector(`[data-reset-wrap="${childId}"]`).hidden = true;
+      showChildAcctMsg('자녀의 새 비밀번호를 저장했어요. 아이에게 알려 주세요.', 'success');
+    });
+  });
+}
+
 async function loadChildConsent() {
   const box = document.getElementById('childConsentBox');
   const { data: children, error } = await sb.rpc('get_my_children_consent');
@@ -156,7 +290,7 @@ async function loadChildConsent() {
   box.innerHTML = `<h3>🛡️ 자녀 계정 승인</h3>${children.map(child => `
     <div style="padding:14px 0;border-bottom:1px solid #e2e5ee;">
       <strong>${escapeHtml(child.child_name)}</strong>
-      <div class="hint">${escapeHtml(child.child_email)}</div>
+      <div class="hint">${childIdFromEmail(child.child_email) ? '아이디: ' + escapeHtml(childIdFromEmail(child.child_email)) : escapeHtml(child.child_email)}</div>
       ${child.guardian_consent_at
         ? `<span class="status-badge unlocked" style="margin-top:8px;">✓ 학부모 승인 완료 · ${new Date(child.guardian_consent_at).toLocaleDateString('ko-KR')}</span>`
         : `<label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-size:13px;"><input type="checkbox" data-consent-check="${child.child_id}" style="width:auto;margin-top:3px;"> <span><a href="privacy.html" target="_blank" rel="noopener" style="text-decoration:underline;">개인정보처리방침</a>과 <a href="terms.html" target="_blank" rel="noopener" style="text-decoration:underline;">서비스 이용안내</a>를 확인했으며, 법정대리인으로서 자녀의 서비스 이용에 동의합니다.</span></label><button type="button" class="btn-small" data-approve-child="${child.child_id}">자녀 계정 승인하기</button>`}
