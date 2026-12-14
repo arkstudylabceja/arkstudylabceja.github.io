@@ -32,7 +32,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-client.js?v=20261209a"></script>
-<script src="study-feedback.js?v=20261206c"></script>
+<script src="study-feedback.js?v=20261214a"></script>
 <script src="study-log-form.js?v=20261209a"></script>
 <script>
 const contentEl = document.getElementById('content');
@@ -390,8 +390,9 @@ async function loadChildLogs() {
   }
 
   const logsWithImages = await attachImageUrls(logs);
+  await loadCommentAccess();
 
-  el.innerHTML = logsWithImages.map(log => `
+  el.innerHTML = commentLockedBanner() + logsWithImages.map(log => `
     <div class="log-entry">
       <div class="log-main">
         <div class="log-date">${log.study_date}${log.subject ? ' · ' + escapeHtml(log.subject) : ''}${log.profiles ? ' · ' + escapeHtml(log.profiles.name) : ''}${uploaderTag(log)}</div>
