@@ -102,6 +102,58 @@ table.wk{border-collapse:collapse;width:100%;min-width:640px;font-size:13.5px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy-deep);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
 .toast.show{opacity:1}
 [hidden]{display:none!important}
+.demo-bar{background:#fffdf4;border:1.5px solid #eadb9c;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14.5px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.demo-bar a{display:inline-block;padding:7px 14px;border-radius:999px;background:var(--navy-deep);color:#fff;font-weight:700;font-size:13.5px}
+.demo-bar a.sub{background:#fff;color:var(--navy-deep);border:1.5px solid var(--navy-deep)}
+/* 월간 리포트 */
+.rp-head{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between;border-bottom:2px solid var(--navy-deep);padding-bottom:10px;margin-bottom:12px}
+.rp-head h2{font-size:22px;margin:0}
+.rp-head .who{font-size:14px;color:var(--muted)}
+.rp-sec{margin-top:16px;break-inside:avoid}
+.rp-sec h3{margin:0 0 6px}
+table.rp{border-collapse:collapse;width:100%;font-size:13.5px}
+.rp th,.rp td{border:1px solid #e8eaf1;padding:6px 8px;text-align:center}
+.rp th{background:#f4f6fb;color:var(--navy-deep)}
+.rp td:first-child,.rp th:first-child{text-align:left}
+.rp .tot td{font-weight:800;background:#fbf3d9}
+.trend{display:flex;gap:14px;align-items:flex-end;height:150px;margin-top:8px;padding:0 4px;border-bottom:1.5px solid var(--navy)}
+.trend>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}
+.trend .pair{display:flex;gap:4px;align-items:flex-end;width:100%;justify-content:center;height:110px}
+.trend i{display:block;width:32%;max-width:34px;border-radius:4px 4px 0 0;background:var(--navy)}
+.trend i.r{background:var(--green)}
+.trend b{font-size:12px;color:var(--text);white-space:nowrap}
+.trend span{font-size:12px;color:var(--muted)}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--navy);margin-right:4px;vertical-align:-1px}
+.legend i.r{background:var(--green)}
+.memo-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.memo-print{display:none;white-space:pre-wrap;min-height:60px;border:1px solid #ccc;border-radius:8px;padding:8px;font-size:13.5px}
+.rp-foot{margin-top:16px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;border-top:1px dashed #d8dbe6;padding-top:8px}
+@media print{
+  @page{size:A4;margin:12mm}
+  body.pr{background:#fff}
+  body.pr .topbar,body.pr .tabs,body.pr .demo-bar,body.pr .tr-head,body.pr .no-print,body.pr .toast,body.pr .msg{display:none!important}
+  body.pr #app>section:not(#t-report){display:none!important}
+  body.pr #t-report{display:block!important}
+  body.pr .tr-wrap{padding:0;max-width:none}
+  body.pr .box{box-shadow:none;border:1px solid #d8dbe6;padding:12px;margin-bottom:8px}
+  body.pr textarea{display:none}
+  body.pr .memo-print{display:block}
+  body.pr *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.pr .sum4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body.pr .rp-sec{margin-top:10px}
+  body.pr .trend{height:120px}
+  body.pr .trend .pair{height:85px}
+  body.pr .two,body.pr .memo-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+  body.pr .rp{font-size:11.5px}
+  body.pr .rp th,body.pr .rp td{padding:3px 6px}
+  body.pr .sum4 b{font-size:18px}
+  body.pr .rp-head h2{font-size:19px}
+  body.pr .memo-print{min-height:48px}
+  body.pr #reportSheet{border:0;padding:0}
+}
+@media(max-width:760px){.memo-grid{grid-template-columns:1fr}}
+@media screen and (max-width:560px){.rp .bc{display:none}.rp th,.rp td{padding:5px 4px;font-size:12.5px;word-break:keep-all}}
 @media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.sum4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.cal{gap:3px}.cal button{min-height:54px;align-items:center;padding:3px}.cal .ln,.cal .w{display:none}.cal .dot{display:block}.nums{gap:6px}.nums label{font-size:11.5px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -137,12 +189,16 @@ const DOW = ['월','화','수','목','금','토','일'];
 const dowOf = ds => (parseD(ds).getDay() + 6) % 7;
 const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); };
 const WRONG_BUCKET = 'wrong-note-images';
+// ?demo=1 : 로그인 없이 보는 샘플 미리보기. 실제 가정 기록은 전혀 읽지 않고, 아무것도 저장하지 않는다.
+const DEMO = new URLSearchParams(location.search).has('demo');
+const TABS = [['cal','기록 달력'],['plan','계획·통계'],['rate','정답률 표기장'],['wrong','오답 노트'],['report','월간 리포트']];
 
 const S = { me: null, kids: [], kid: null, tab: 'cal', date: ymd(new Date()), month: [new Date().getFullYear(), new Date().getMonth()],
   wk: null, metric: 'min', subj: 'all', formSubj: 'math', logs: [], plans: [], books: [], units: [], wrongs: [], book: null, urls: {} };
 
 /* ---------- 시작 ---------- */
 async function init() {
+  if (DEMO) return initDemo();
   const { data: { session } } = await sb.auth.getSession();
   if (!session) { location.href = 'login.html?next=tracker.html'; return; }
   const { data: profile } = await sb.from('profiles').select('*').eq('id', session.user.id).single();
@@ -172,24 +228,25 @@ async function init() {
   }
   S.kid = S.kids[0].id;
   const h = location.hash.slice(1);
-  if (['cal','plan','rate','wrong'].includes(h)) S.tab = h;
+  if (TABS.some(t => t[0] === h)) S.tab = h;
   shell();
   await loadAll();
 }
 
 function shell() {
-  app.innerHTML = `
+  app.innerHTML = `${DEMO ? `<div class="demo-bar"><span>👀 <b>샘플 미리보기</b>예요. 실제 가정의 기록이 아닌 예시라서 눌러 봐도 저장되지 않아요.</span><span class="row"><a href="login.html?next=tracker.html">로그인하고 시작하기</a><a class="sub" href="signup.html">회원가입</a></span></div>` : ''}
   <div class="tr-head">
     <h1>집수학 기록장</h1>
     <div class="kids" id="kids"></div>
   </div>
   <div class="tabs" role="tablist">
-    ${[['cal','기록 달력'],['plan','계획·통계'],['rate','정답률 표기장'],['wrong','오답 노트']].map(([k,v]) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${v}</button>`).join('')}
+    ${TABS.map(([k,v]) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${v}</button>`).join('')}
   </div>
   <section id="t-cal"></section>
   <section id="t-plan" hidden></section>
   <section id="t-rate" hidden></section>
-  <section id="t-wrong" hidden></section>`;
+  <section id="t-wrong" hidden></section>
+  <section id="t-report" hidden></section>`;
   renderKids(); showTab();
 }
 function renderKids() {
@@ -197,13 +254,14 @@ function renderKids() {
   el.innerHTML = S.kids.length > 1 ? S.kids.map(k => `<button class="chip" data-kid="${esc(k.id)}" aria-pressed="${k.id===S.kid}">${esc(k.name)}</button>`).join('') : `<span class="muted">${esc(S.kids[0].name)}의 기록</span>`;
 }
 function showTab() {
-  for (const k of ['cal','plan','rate','wrong']) document.getElementById('t-'+k).hidden = k !== S.tab;
+  for (const [k] of TABS) document.getElementById('t-'+k).hidden = k !== S.tab;
   document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === S.tab));
   if (location.hash.slice(1) !== S.tab) history.replaceState(null, '', '#' + S.tab);
 }
 
 /* ---------- 데이터 ---------- */
 async function loadAll() {
+  if (DEMO) { Object.assign(S, demoData()); if (!S.books.find(b => b.id === S.book)) S.book = S.books[0]?.id || null; renderAll(); return; }
   const kid = S.kid;
   const since = new Date(); since.setFullYear(since.getFullYear() - 1); since.setDate(1);
   const [logs, plans, books, units, wrongs] = await Promise.all([
@@ -222,7 +280,7 @@ async function loadAll() {
   if (!S.books.find(b => b.id === S.book)) S.book = S.books[0]?.id || null;
   renderAll();
 }
-const renderAll = () => { renderCal(); renderPlan(); renderRate(); renderWrong(); };
+const renderAll = () => { renderCal(); renderPlan(); renderRate(); renderWrong(); renderReport(); };
 
 const keyOf = l => (l.book || l.subject || '기타').trim();
 // 고칠 수 있는 기록: 아이는 자기 기록, 학부모는 자기가 올린 기록 (DB 규칙과 같음)
@@ -339,8 +397,8 @@ function renderCal() {
     bookInput.setAttribute('list', 'bookList');
     bookInput.insertAdjacentHTML('afterend', `<datalist id="bookList">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`);
   }
-  document.getElementById('ySel').onchange = e => { S.month = [+e.target.value, S.month[1]]; renderCal(); renderPlan(); };
-  document.getElementById('mSel').onchange = e => { S.month = [S.month[0], +e.target.value]; renderCal(); renderPlan(); };
+  document.getElementById('ySel').onchange = e => { S.month = [+e.target.value, S.month[1]]; renderCal(); renderPlan(); renderReport(); };
+  document.getElementById('mSel').onchange = e => { S.month = [S.month[0], +e.target.value]; renderCal(); renderPlan(); renderReport(); };
 }
 
 // 기록 올리기: 먼저 '수학 / 다른 과목'을 고르게 함
@@ -626,6 +684,172 @@ function renderWrong() {
   };
 }
 
+/* ---------- 월간 리포트 ---------- */
+const memoKey = f => `ark-report-memo:${S.kid}:${S.month[0]}-${S.month[1]+1}:${f}`;
+const memoGet = f => { try { return localStorage.getItem(memoKey(f)) || ''; } catch { return ''; } };
+const memoSet = (f, v) => { try { localStorage.setItem(memoKey(f), v); } catch {} };
+const unitMonth = u => (u.created_at || '').slice(0, 7);
+const rateOf = list => { const T = list.reduce((s, u) => s + u.total, 0); if (!T) return { T: 0, r1: null, r2: null };
+  return { T, r1: pct(list.reduce((s, u) => s + u.correct_first, 0), T), r2: list.some(u => u.correct_retry != null) ? pct(list.reduce((s, u) => s + (u.correct_retry ?? u.correct_first), 0), T) : null }; };
+function renderReport() {
+  const el = document.getElementById('t-report'); if (!el) return;
+  const [cy, cm] = S.month, last = new Date(cy, cm+1, 0).getDate(), ym = `${cy}-${String(cm+1).padStart(2,'0')}`;
+  const kidName = (S.kids.find(k => k.id === S.kid) || {}).name || '';
+  const mds = Array.from({length: last}, (_, i) => ymd(new Date(cy, cm, i+1)));
+  const mLogs = S.logs.filter(l => l.study_date.startsWith(ym));
+  const minSum = ls => ls.reduce((s, l) => s + (l.minutes_spent || 0), 0);
+  const tm = minSum(mLogs), tmM = minSum(mLogs.filter(isMath)), tp = mLogs.reduce((s, l) => s + pagesOf(l), 0);
+  const days = new Set(mLogs.map(l => l.study_date)).size;
+  // 지난달
+  const pd = new Date(cy, cm-1, 1), pym = `${pd.getFullYear()}-${String(pd.getMonth()+1).padStart(2,'0')}`;
+  // 이번 달이 아직 진행 중이면 지난달도 같은 날짜(1일~오늘)까지만 비교
+  const now = new Date(), ongoing = cy === now.getFullYear() && cm === now.getMonth(), upto = ongoing ? now.getDate() : 31;
+  const pLogs = S.logs.filter(l => l.study_date.startsWith(pym) && +l.study_date.slice(8) <= upto), ptm = minSum(pLogs), pdays = new Set(pLogs.map(l => l.study_date)).size;
+  const diff = tm - ptm, pName = ongoing ? `지난달 같은 기간(1~${upto}일)` : '지난달';
+  const cmpTxt = !pLogs.length ? `${pName} 기록 없음` : Math.abs(diff) < 30 ? `${pName}과 비슷해요` : diff > 0 ? `${pName}보다 ${fm(diff)} 더 했어요` : `${pName}보다 ${fm(-diff)} 적어요`;
+  // 주차 (월요일 시작, 그 달 안의 날짜만)
+  const weeks = [];
+  for (const d of mds) { const w = weeks[weeks.length-1]; if (!w || dowOf(d) === 0) weeks.push([d]); else w.push(d); }
+  const mUnits = S.units.filter(u => unitMonth(u) === ym);
+  const wRows = weeks.map((ds, i) => { const ls = mLogs.filter(l => ds.includes(l.study_date)); const us = mUnits.filter(u => ds.includes(ymd(new Date(u.created_at))));
+    return { label: `${i+1}주 (${+ds[0].slice(8)}~${+ds[ds.length-1].slice(8)}일)`, future: ds[0] > ymd(now), m: minSum(ls), mm: minSum(ls.filter(isMath)), d: new Set(ls.map(l => l.study_date)).size, pg: ls.reduce((s, l) => s + pagesOf(l), 0), ...rateOf(us) }; });
+  const wMax = Math.max(30, ...wRows.map(w => w.m));
+  // 교재별
+  const books = [...new Set(mLogs.map(keyOf))].map(k => { const ls = mLogs.filter(l => keyOf(l) === k); return { k, math: ls.some(isMath), m: minSum(ls), pg: ls.reduce((s, l) => s + pagesOf(l), 0), d: new Set(ls.map(l => l.study_date)).size }; }).sort((a, b) => b.math - a.math || b.m - a.m);
+  // 정답률 3개월
+  const months = [2, 1, 0].map(k => { const x = new Date(cy, cm-k, 1); const key = `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`; return { label: `${x.getMonth()+1}월`, ...rateOf(S.units.filter(u => unitMonth(u) === key)) }; });
+  const mr = rateOf(mUnits);
+  const lowUnits = mUnits.map(u => ({ u, p: pct(u.correct_retry ?? u.correct_first, u.total) })).filter(x => x.p != null && x.p < 70).sort((a, b) => a.p - b.p).slice(0, 5);
+  const bookTitle = id => (S.books.find(b => b.id === id) || {}).title || '';
+  // 계획 달성 (오늘까지, 시간 기준)
+  const tdy = ymd(new Date()), planned = new Set(S.plans.map(p => p.book.trim()));
+  let planM = 0, doneM = 0;
+  for (const d of mds) { if (d > tdy) break; const pl = plansOn(d); if (!pl.length) continue; planM += pl.reduce((s, p) => s + (p.daily_minutes || 0), 0); doneM += minSum(logsOn(d).filter(l => planned.has(keyOf(l)))); }
+  const planRate = pct(doneM, planM);
+  // 오답
+  const mw = S.wrongs.filter(w => (w.study_date || '').startsWith(ym)), mwFixed = mw.filter(w => w.fixed_at).length;
+  const trendCol = o => `<div><div class="pair"><i style="height:${o.r1 ?? 0}%" title="처음 ${o.r1 ?? '-'}%"></i><i class="r" style="height:${o.r2 ?? 0}%" title="다시 풀고 ${o.r2 ?? '-'}%"></i></div><b>${o.r1 == null ? '기록 없음' : o.r1 + '%' + (o.r2 != null ? ' → ' + o.r2 + '%' : '')}</b><span>${o.label}</span></div>`;
+  el.innerHTML = `
+  <div class="box no-print">
+    <div class="row sp"><h2 style="margin:0">월간 리포트</h2>
+      <div class="row"><button class="sbtn" data-act="mprev">이전 달</button><button class="sbtn" data-act="mnext">다음 달</button><button class="sbtn pri" data-act="print">📄 PDF로 저장 · 인쇄</button></div></div>
+    <p class="muted" style="margin-top:6px">한 달 기록을 한 장으로 모았어요. 'PDF로 저장 · 인쇄'를 누르고 인쇄 창에서 대상(프린터)을 <b>'PDF로 저장'</b>으로 고르면 파일로 남길 수 있어요. 휴대폰은 공유 → 인쇄에서 같은 방법으로 저장돼요. 상담 때 가져오셔도 좋아요.</p>
+  </div>
+  <div class="box" id="reportSheet">
+    <div class="rp-head"><div><h2>${cy}년 ${cm+1}월 집수학 리포트</h2><div class="who">${esc(kidName)} · ARK STUDY LAB 집수학 기록장</div></div><div class="who">${cy}.${cm+1}.1 ~ ${cy}.${cm+1}.${last}</div></div>
+    <div class="sum4">${[[days + '일', `공부한 날 (${last}일 중)`], [fm(tm), `총 공부 시간 · ${tp}쪽`], [days ? fm(tm / days) : '–', '공부한 날 하루 평균'], [planRate == null ? '–' : planRate + '%', '계획 달성 (시간 기준)']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>
+    <p class="muted" style="margin-top:6px">${tm ? `🧮 수학 ${fm(tmM)} · 📚 다른 과목 ${fm(tm - tmM)} · ` : ''}${cmpTxt}${pLogs.length ? ` (${pdays}일 · ${fm(ptm)})` : ''}</p>
+
+    <div class="rp-sec"><h3>주별 공부 시간과 정답률</h3>
+      <table class="rp"><thead><tr><th>주</th><th>공부 시간</th><th class="bc" style="width:30%">막대</th><th>공부한 날</th><th>분량</th><th>정답률<br><small>처음 → 다시 풀고</small></th></tr></thead><tbody>
+      ${wRows.map(w => `<tr><td>${w.label}</td><td>${w.m ? fm(w.m) : '–'}</td><td class="bc"><div class="bar" style="grid-template-columns:minmax(0,1fr)"><span class="t"><i style="width:${Math.round(w.m / wMax * 100)}%"></i></span></div></td><td>${w.future ? '아직' : w.d + '일'}</td><td>${w.pg ? w.pg + '쪽' : '–'}</td><td>${w.r1 == null ? '–' : w.r1 + '%' + (w.r2 != null ? ' → ' + w.r2 + '%' : '')}</td></tr>`).join('')}
+      <tr class="tot"><td>한 달</td><td>${fm(tm)}</td><td class="bc"></td><td>${days}일</td><td>${tp}쪽</td><td>${mr.r1 == null ? '–' : mr.r1 + '%' + (mr.r2 != null ? ' → ' + mr.r2 + '%' : '')}</td></tr></tbody></table>
+    </div>
+
+    <div class="two rp-sec" style="gap:14px">
+      <div><h3>정답률 변화 (최근 3개월)</h3>
+        <div class="trend" aria-label="최근 3개월 정답률">${months.map(trendCol).join('')}</div>
+        <div class="legend"><span><i></i>처음 풀 때</span><span><i class="r"></i>다시 풀고 나서</span></div>
+        <p class="muted" style="margin-top:4px">그 달에 정답률 표기장에 적은 단계로 계산해요.</p>
+      </div>
+      <div><h3>교재별</h3>
+        <table class="rp"><thead><tr><th>교재</th><th>시간</th><th>쪽</th><th>날</th></tr></thead><tbody>
+        ${books.length ? books.map(b => `<tr><td>${b.math ? '🧮' : '📚'} ${esc(b.k)}</td><td>${fm(b.m)}</td><td>${b.pg || '–'}</td><td>${b.d}일</td></tr>`).join('') : '<tr><td colspan="4" class="muted">이달 기록이 없어요.</td></tr>'}
+        </tbody></table>
+      </div>
+    </div>
+
+    <div class="two rp-sec" style="gap:14px">
+      <div><h3>한 번 더 보면 좋을 단원</h3>
+        ${lowUnits.length ? `<ul class="list">${lowUnits.map(({ u, p }) => `<li style="padding:5px 0"><b>${esc(bookTitle(u.workbook_id))}</b> · ${esc([u.chapter, u.name, u.stage].filter(Boolean).join(' › '))} <span class="rt lo">${p}%</span></li>`).join('')}</ul>` : '<p class="muted">이달 기록한 단계는 모두 70% 이상이에요.</p>'}
+      </div>
+      <div><h3>오답 노트</h3>
+        <p>이달 기록한 오답 <b>${mw.length}개</b> · 다시 풀어 본 오답 <b>${mwFixed}개</b></p>
+        <p class="muted">조건을 정리하고 풀이를 설계해 본 문제는 그것만으로 한 걸음이에요.</p>
+      </div>
+    </div>
+
+    <div class="memo-grid rp-sec">
+      <div><h3>이번 달 칭찬 한 줄</h3><textarea data-memo="good" maxlength="300" placeholder="예: 쉬는 날이 있어도 다음 날 다시 시작했어요.">${esc(memoGet('good'))}</textarea><div class="memo-print" data-memo-print="good">${esc(memoGet('good'))}</div></div>
+      <div><h3>다음 달 바꿔 볼 한 가지</h3><textarea data-memo="next" maxlength="300" placeholder="예: 개념서는 하루 2쪽으로 줄이고 다시 풀기 시간을 넣기">${esc(memoGet('next'))}</textarea><div class="memo-print" data-memo-print="next">${esc(memoGet('next'))}</div></div>
+    </div>
+    <p class="muted no-print" style="margin-top:4px">메모는 이 기기에만 저장되고, 인쇄·PDF에 함께 들어가요.</p>
+    <div class="rp-foot"><span>숫자는 아이를 재는 점수가 아니라, 다음 달 계획을 아이에게 맞추는 지도예요.</span><span>ARK STUDY LAB · ${ymd(new Date()).replace(/-/g, '.')} 만듦</span></div>
+  </div>`;
+  el.querySelectorAll('textarea[data-memo]').forEach(t => t.addEventListener('input', () => { memoSet(t.dataset.memo, t.value); el.querySelector(`[data-memo-print="${t.dataset.memo}"]`).textContent = t.value; }));
+}
+function printReport() {
+  if (S.tab !== 'report') { S.tab = 'report'; showTab(); }
+  window.print();
+}
+// 리포트 탭에서 인쇄하면(버튼이든 Ctrl+P든) 리포트 한 장만 나가게
+let oldTitle = '';
+window.addEventListener('beforeprint', () => {
+  if (S.tab !== 'report') return;
+  const [cy, cm] = S.month, kidName = (S.kids.find(k => k.id === S.kid) || {}).name || '';
+  oldTitle = document.title; document.title = `${kidName} ${cy}년 ${cm+1}월 집수학 리포트`; // PDF 파일 이름이 됨
+  document.body.classList.add('pr');
+});
+window.addEventListener('afterprint', () => { if (!document.body.classList.contains('pr')) return; document.body.classList.remove('pr'); document.title = oldTitle; });
+
+/* ---------- 샘플 미리보기 (가짜 데이터) ---------- */
+function initDemo() {
+  S.me = { id: 'demo-parent', role: 'parent', name: '미리보기' };
+  S.kids = [{ id: 'demo-kid', name: '샘플 아이 (초5)' }];
+  S.kid = 'demo-kid';
+  document.title = '집수학 기록장 샘플 미리보기 | ARK STUDY LAB';
+  const home = document.getElementById('homeLink'); home.href = 'index.html'; home.textContent = '🏠 홈페이지';
+  document.getElementById('userName').textContent = '';
+  document.getElementById('logoutBtn').textContent = '로그인';
+  const h = location.hash.slice(1);
+  if (TABS.some(t => t[0] === h)) S.tab = h;
+  // 저장·삭제·수정은 전부 막고 안내만
+  const WRITE = new Set(['pldel', 'unitdel', 'bookdel', 'wfix', 'wdel', 'logedit']);
+  const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); toast('미리보기라서 저장되지 않아요. 로그인하면 우리 아이 기록장을 쓸 수 있어요.'); };
+  document.addEventListener('submit', stop, true);
+  document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && WRITE.has(b.dataset.act)) stop(e); }, true);
+  document.addEventListener('change', e => { if (e.target.closest('#units')) { stop(e); renderRate(); } }, true);
+  shell();
+  loadAll();
+}
+function demoData() {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const kid = 'demo-kid', me = 'demo-parent', today = new Date(); today.setHours(0, 0, 0, 0);
+  const logs = [], start = new Date(today); start.setDate(start.getDate() - 75);
+  let calcPg = 8, conPg = 12, n = 0;
+  const notes = ['계산 실수 줄이려고 천천히 풀었어요.', '분수의 곱셈, 예제부터 다시 읽고 풀었어요.', '어제 틀린 문제 다시 풀고 시작했어요.', '오늘은 집중이 잘 안 돼서 짧게 했어요.', '스스로 채점까지 해 봤어요.', '개념 설명을 엄마에게 말로 해 봤어요.'];
+  for (let d = new Date(start); d <= today; d.setDate(d.getDate() + 1)) {
+    const ds = ymd(d), dw = dowOf(ds), grow = (d - start) / (today - start);
+    if (rnd() < (dw >= 5 ? 0.55 : 0.15)) continue; // 쉬는 날
+    if (dw < 5 || rnd() < 0.5) { const p = 2 + Math.round(rnd() * 3); logs.push({ id: 'l' + (++n), student_id: kid, uploaded_by: me, study_date: ds, subject: '수학', book: '연산 5-2', page_from: calcPg, page_to: calcPg + p - 1, minutes_spent: Math.round(12 + rnd() * 10 + grow * 5), content: notes[Math.floor(rnd() * notes.length)] }); calcPg += p; }
+    if ([0, 2, 4].includes(dw) && rnd() < 0.85) { const p = 2 + Math.round(rnd()); logs.push({ id: 'l' + (++n), student_id: kid, uploaded_by: me, study_date: ds, subject: '수학', book: '개념서 5-2', page_from: conPg, page_to: conPg + p - 1, minutes_spent: Math.round(22 + rnd() * 15 + grow * 8), content: notes[Math.floor(rnd() * notes.length)] }); conPg += p; }
+    if (rnd() < 0.45) logs.push({ id: 'l' + (++n), student_id: kid, uploaded_by: me, study_date: ds, subject: '영어', book: '리더스북', page_from: null, page_to: null, minutes_spent: Math.round(15 + rnd() * 15), content: '소리 내어 한 권 읽기' });
+  }
+  const plans = [
+    { id: 'p1', student_id: kid, book: '연산 5-2', daily_minutes: 20, daily_pages: 3, weekdays: [0, 1, 2, 3, 4] },
+    { id: 'p2', student_id: kid, book: '개념서 5-2', daily_minutes: 30, daily_pages: 2, weekdays: [0, 2, 4] }
+  ];
+  const books = [{ id: 'b1', student_id: kid, title: '개념서 5-2' }, { id: 'b2', student_id: kid, title: '연산 5-2' }];
+  const at = back => { const x = new Date(today); x.setDate(x.getDate() - back); x.setHours(19); return x.toISOString(); };
+  const U = [
+    ['b1', '1. 수의 범위와 어림하기', '이상과 이하', '기본', 12, 9, 11, 70], ['b1', '1. 수의 범위와 어림하기', '이상과 이하', '유형', 10, 6, 9, 68],
+    ['b1', '1. 수의 범위와 어림하기', '올림·버림·반올림', '기본', 12, 8, 11, 62], ['b1', '1. 수의 범위와 어림하기', '올림·버림·반올림', '유형', 10, 6, 8, 58],
+    ['b1', '2. 분수의 곱셈', '(분수)×(자연수)', '기본', 12, 10, 12, 40], ['b1', '2. 분수의 곱셈', '(분수)×(자연수)', '유형', 10, 7, 9, 37],
+    ['b1', '2. 분수의 곱셈', '(분수)×(분수)', '기본', 12, 10, 12, 30], ['b1', '2. 분수의 곱셈', '(분수)×(분수)', '유형', 10, 8, 10, 27],
+    ['b1', '3. 합동과 대칭', '도형의 합동', '기본', 10, 9, null, 12], ['b1', '3. 합동과 대칭', '도형의 합동', '유형', 10, 6, 9, 9],
+    ['b1', '3. 합동과 대칭', '선대칭도형', '기본', 10, 8, null, 5], ['b1', '3. 합동과 대칭', '점대칭도형', '기본', 10, 6, null, 2],
+    ['b2', '1단원', '어림하기 연산', 'A단계', 20, 15, 19, 55], ['b2', '2단원', '분수 곱셈 연산', 'A단계', 20, 17, 20, 25], ['b2', '2단원', '분수 곱셈 연산', 'B단계', 20, 18, null, 6]
+  ];
+  const units = U.map(([wb, chapter, name, stage, total, c1, c2, back], i) => ({ id: 'u' + i, workbook_id: wb, student_id: kid, chapter, name, stage, total, correct_first: c1, correct_retry: c2, sort_order: i, created_at: at(back) }));
+  const wd = back => ymd(new Date(today.getTime() - back * 864e5));
+  const wrongs = [
+    { id: 'w1', student_id: kid, study_date: wd(2), location: '개념서 5-2 64쪽 7번', conditions: '주어진 것: 점대칭도형의 한 변 길이\n구하는 것: 둘레', solution_plan: '1. 대칭의 중심을 찾는다\n2. 짝이 되는 변끼리 길이가 같다는 걸 쓴다', image_paths: [], fixed_at: null },
+    { id: 'w2', student_id: kid, study_date: wd(9), location: '개념서 5-2 58쪽 4번', conditions: '주어진 것: 합동인 두 삼각형\n구하는 것: 각의 크기', solution_plan: '1. 대응각을 표시한다\n2. 삼각형 세 각의 합 180°를 쓴다', image_paths: [], fixed_at: new Date().toISOString() },
+    { id: 'w3', student_id: kid, study_date: wd(26), location: '연산 5-2 31쪽 12번', conditions: '대분수를 가분수로 바꾸지 않고 곱함', solution_plan: '1. 먼저 가분수로 바꾸기\n2. 약분 후 곱하기', image_paths: [], fixed_at: new Date().toISOString() }
+  ];
+  return { logs, plans, books, units, wrongs };
+}
+
 /* ---------- 버튼 ---------- */
 document.addEventListener('click', async e => {
   const t = e.target.closest('[data-tab]');
@@ -635,12 +859,13 @@ document.addEventListener('click', async e => {
   const d = e.target.closest('[data-day]');
   if (d) { S.date = d.dataset.day; renderCal(); renderPlan(); renderWrong(); document.getElementById('logFormWrap')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
   const b = e.target.closest('[data-act]'); if (!b) return;
-  const a = b.dataset.act, rerender = () => { renderCal(); renderPlan(); };
+  const a = b.dataset.act, rerender = () => { renderCal(); renderPlan(); renderReport(); };
   if (a === 'yprev' || a === 'ynext') { S.month = [S.month[0] + (a === 'ynext' ? 1 : -1), S.month[1]]; rerender(); }
   else if (a === 'mprev' || a === 'mnext') { const x = new Date(S.month[0], S.month[1] + (a === 'mnext' ? 1 : -1), 1); S.month = [x.getFullYear(), x.getMonth()]; rerender(); }
   else if (a === 'mnow') { const x = new Date(); S.month = [x.getFullYear(), x.getMonth()]; S.date = ymd(x); rerender(); renderWrong(); }
   else if (a === 'wprev' || a === 'wnext') { const m = S.wk ? parseD(S.wk) : (() => { const t = new Date(); t.setDate(t.getDate() - (t.getDay()+6)%7); return t; })(); m.setDate(m.getDate() + (a === 'wnext' ? 7 : -7)); S.wk = ymd(m); renderPlan(); }
   else if (a === 'wnow') { S.wk = null; renderPlan(); }
+  else if (a === 'print') { printReport(); }
   else if (a === 'logedit') { await openLogEdit(b.dataset.id); }
   else if (a === 'subj') { S.subj = b.dataset.v; renderCal(); }
   else if (a === 'metric') { S.metric = b.dataset.m; renderPlan(); }
@@ -660,7 +885,7 @@ document.addEventListener('click', async e => {
   }
 });
 
-document.getElementById('logoutBtn').addEventListener('click', async () => { await sb.auth.signOut(); location.href = 'login.html?next=tracker.html'; });
+document.getElementById('logoutBtn').addEventListener('click', async () => { if (DEMO) { location.href = 'login.html?next=tracker.html'; return; } await sb.auth.signOut(); location.href = 'login.html?next=tracker.html'; });
 init();
 }
 </script>

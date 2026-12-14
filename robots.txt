@@ -11,6 +11,9 @@ Disallow: /team.html
 Disallow: /settings.html
 Disallow: /reset-password.html
 Disallow: /thanks.html
+Disallow: /tracker.html
+Disallow: /admin-consult.html
+Disallow: /offline.html
 Disallow: /supabase/
 Disallow: /.claude/
 

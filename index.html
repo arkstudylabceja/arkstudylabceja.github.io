@@ -4,9 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ARK STUDY LAB | 자기주도학습 · 입시 · 학부모 교육</title>
-<meta name="description" content="초등 고학년부터 중학생까지 자기주도학습·집수학 교육과 중학생 고등학교 선택·학습전략 상담을 제공하는 ARK STUDY LAB입니다.">
+<meta name="description" content="과외 30여 년, 학원 원장 3년 경력의 쎄하 대표가 운영하는 ARK STUDY LAB. 초중고 자기주도학습, 집수학, 학부모 강의, 초5~중3 학습컨설팅, 고교 선택·학습전략 상담을 김포와 온라인에서 진행합니다.">
+<meta name="keywords" content="자기주도학습, 집수학, 엄마표 수학, 학습컨설팅, 고교 선택 상담, 학부모 강의, 김포 학습상담, 집수학 기록장, ARK STUDY LAB, 아크 스터디 랩">
 <meta name="robots" content="index,follow">
 <meta name="naver-site-verification" content="282ef1fbaaf4fbaffb6f3155aa307e97454510bf">
+<!-- 구글 서치 콘솔 등록 때 받은 코드를 아래 content 칸에 넣고 앞뒤 주석 표시를 지우면 돼요 -->
+<!-- <meta name="google-site-verification" content="여기에-구글-코드"> -->
 <link rel="canonical" href="https://arkstudylabceja.github.io/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
@@ -14,6 +17,24 @@
 <meta property="og:title" content="ARK STUDY LAB | 자기주도학습·집수학·학부모 교육">
 <meta property="og:description" content="엄마가 학습 방향을 잡아주고 아이가 스스로 공부하는 힘을 기르는 ARK STUDY LAB입니다.">
 <meta property="og:url" content="https://arkstudylabceja.github.io/">
+<meta property="og:image" content="https://arkstudylabceja.github.io/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "EducationalOrganization",
+  "name": "ARK STUDY LAB (아크 스터디 랩)",
+  "alternateName": "아크 스터디 랩",
+  "url": "https://arkstudylabceja.github.io/",
+  "logo": "https://arkstudylabceja.github.io/icons/icon-512.png",
+  "description": "초중고 자기주도학습, 집수학, 학부모 강의, 학습컨설팅과 고교 선택·학습전략 상담",
+  "telephone": "010-4390-2940",
+  "email": "chose1212@naver.com",
+  "address": { "@type": "PostalAddress", "addressCountry": "KR", "addressRegion": "경기도", "addressLocality": "김포시", "streetAddress": "고촌읍 신곡로 48" },
+  "areaServed": ["김포", "온라인"],
+  "sameAs": ["https://blog.naver.com/chose1212", "https://www.instagram.com/arkstudylab_ceja/", "https://cafe.naver.com/chose1212"]
+}
+</script>
 <style>
   :root{
     --navy:#122043;
@@ -253,7 +274,46 @@
     margin-top:24px;padding:18px 20px;border-radius:12px;background:#fffdf4;
     border:1px solid #eadb9c;color:var(--text);font-size:13.5px;text-align:center;
   }
-  .legacy-roadmap{display:none;}
+  /* 대표 소개 */
+  .founder{margin-top:56px;display:grid;grid-template-columns:0.85fr 1.15fr;gap:40px;align-items:start;
+    background:var(--white);border:1px solid #e7e2cf;border-radius:var(--radius);padding:40px;}
+  .founder-head .tag{color:var(--gold);font-weight:800;font-size:13px;letter-spacing:2px;display:block;margin-bottom:10px;}
+  .founder-head h3{font-size:24px;font-weight:800;color:var(--navy-deep);margin-bottom:12px;}
+  .founder-head p{color:var(--muted);font-size:14.5px;}
+  .founder-quote{margin-top:18px;padding:16px 18px;background:var(--bg);border-left:4px solid var(--gold);border-radius:8px;font-size:15px;color:var(--text);font-weight:700;}
+  .cred-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .cred{border:1px solid #eceef3;border-radius:12px;padding:18px 18px 16px;background:#fdfcf8;}
+  .cred b{display:block;font-size:22px;font-weight:800;color:var(--navy-deep);line-height:1.25;}
+  .cred span{display:block;margin-top:4px;font-size:13.5px;color:var(--muted);}
+  .cred.wide{grid-column:1 / -1;}
+  /* 집수학 기록장 (대표 서비스) */
+  .tracker-feature{display:grid;grid-template-columns:1.1fr 0.9fr;gap:36px;align-items:center;
+    background:var(--navy-deep);color:var(--white);border-radius:var(--radius);padding:40px;margin-bottom:28px;}
+  .tracker-feature .live{display:inline-block;background:var(--gold);color:var(--navy-deep);font-weight:800;font-size:12.5px;padding:4px 12px;border-radius:20px;margin-bottom:14px;}
+  .tracker-feature h3{font-size:28px;font-weight:800;margin-bottom:12px;}
+  .tracker-feature p{color:#c7cee0;font-size:15px;}
+  .tf-list{list-style:none;margin-top:16px;display:grid;gap:8px;}
+  .tf-list li{font-size:14.5px;color:#e6e9f2;}
+  .tf-list li b{color:var(--gold-light);}
+  .tf-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;}
+  .tf-btns .btn{padding:12px 22px;font-size:14.5px;}
+  .tf-mock{background:var(--bg);border-radius:12px;padding:16px;color:var(--text);box-shadow:0 14px 30px rgba(0,0,0,.25);}
+  .tf-mock .mh{display:flex;justify-content:space-between;font-weight:800;color:var(--navy-deep);font-size:14px;margin-bottom:8px;}
+  .tf-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+  .tf-cal i{display:block;aspect-ratio:1;border-radius:6px;background:#fff;border:1px solid #e8eaf1;}
+  .tf-cal i.on{background:#e9edf7;border-color:var(--navy);}
+  .tf-cal i.o{background:#e6f4ec;border-color:#2f9a6b;}
+  .tf-mock .bars{margin-top:12px;display:grid;gap:6px;font-size:12px;color:var(--muted);}
+  .tf-mock .bars div{display:grid;grid-template-columns:5em 1fr 2.6em;gap:6px;align-items:center;}
+  .tf-mock .bars s{display:block;height:9px;border-radius:9px;background:#eef0f5;text-decoration:none;overflow:hidden;}
+  .tf-mock .bars s::after{content:"";display:block;height:100%;width:var(--w);background:var(--green,#1f8a4c);border-radius:9px;}
+  .road-grid.compact{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;}
+  .road-grid.compact .road-card{padding:18px 18px 16px;box-shadow:none;}
+  .road-grid.compact .road-card h3{font-size:15px;margin:0 0 4px;}
+  .road-grid.compact .road-card p{font-size:13px;}
+  .road-grid.compact .road-link{margin-top:10px;padding:7px 12px;}
+  .soon-line{margin-top:16px;font-size:13px;color:var(--muted);text-align:center;}
+  .soon-line b{display:inline-block;background:#eef1f7;color:var(--muted);font-size:11.5px;padding:2px 9px;border-radius:20px;margin-right:6px;}
 
   /* APPLY FORM */
   .apply-wrap{
@@ -319,6 +379,8 @@
     .menu-toggle{display:block;}
     .hero h1{font-size:32px;}
     .about-grid{grid-template-columns:1fr;}
+    .founder{grid-template-columns:1fr;padding:28px;gap:24px;}
+    .tracker-feature{grid-template-columns:1fr;padding:28px;}
     .program-grid{grid-template-columns:1fr 1fr;}
     .consult-shell{padding:38px 28px;}
     .consult-grid{grid-template-columns:1fr;}
@@ -332,6 +394,8 @@
   @media (max-width: 520px){
     .program-grid{grid-template-columns:1fr;}
     .stats{gap:24px;}
+    .cred-grid{grid-template-columns:1fr;}
+    .tracker-feature h3{font-size:23px;}
   }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -375,6 +439,7 @@
       <span class="course-notice-go">신청서 보기 →</span>
     </a>
     <div class="stats">
+      <div class="stat"><b>30여 년</b><span>과외로 아이들을 가르쳐 온 시간</span></div>
       <div class="stat"><b>학부모 → 아이</b><span>부모가 먼저 배우고 함께 실천</span></div>
       <div class="stat"><b>1:1</b><span>맞춤 컨설팅</span></div>
       <div class="stat"><b>초·중·고</b><span>전 학년 대상</span></div>
@@ -405,6 +470,22 @@
           <li>입시 상담: 학생의 현재 상황과 진로를 고려한 1:1 진학 상담</li>
           <li>학부모와 아이가 같은 방향을 보도록, 전 과정을 지속적으로 관리</li>
         </ul>
+      </div>
+    </div>
+
+    <div class="founder" id="founder">
+      <div class="founder-head">
+        <span class="tag">Founder</span>
+        <h3>대표 쎄하를 소개합니다</h3>
+        <p>오랫동안 아이들을 가르쳤고, 학원도 운영해 봤고, 무엇보다 두 아들을 키우며 집에서 직접 공부를 이끌어 봤어요. 잘된 날도, 막혔던 날도 있었기에 어머니들의 고민이 남 일 같지 않아요. 제가 해 보며 배운 것을 어머니들이 집에서 바로 써 볼 수 있게 나누고 있어요.</p>
+        <div class="founder-quote">"나도 집에서 해냈으니, 어머니들은 더 잘하실 수 있어요."</div>
+      </div>
+      <div class="cred-grid">
+        <div class="cred"><b>과외 30여 년</b><span>아이 한 명 한 명을 가르쳐 온 시간</span></div>
+        <div class="cred"><b>학원 원장 3년</b><span>학원을 운영하며 보고 느끼고 돌아본 시간</span></div>
+        <div class="cred"><b>잠수네 8년 활동</b><span>잠수네 수학팀방 5년 운영</span></div>
+        <div class="cred"><b>두 아들 집공부</b><span>두 아들을 키우며 집에서 직접 공부를 이끈 경험</span></div>
+        <div class="cred wide"><b>학부모 강의</b><span>신곡중 약 100명, 양도중 약 50명의 학부모님과 함께했어요</span></div>
       </div>
     </div>
   </div>
@@ -593,83 +674,65 @@
     <div class="sec-head">
       <span class="tag">Student System</span>
       <h2>ARK 학생 학습관리 시스템</h2>
-      <p>학생의 공부 기록부터 인증방 활동, 선생님 상담과 학부모 이야기방까지 한곳에서 이어집니다.</p>
+      <p>지금 바로 쓸 수 있는 것부터 보여 드릴게요. 가장 먼저 집수학 기록장이에요.</p>
     </div>
-    <div class="road-grid">
-      <div class="road-card active">
-        <span class="road-badge">운영 중</span>
-        <h3>학생 개인 자료실</h3>
-        <p>매일 공부한 내용과 과목, 공부 시간을 기록하고 나만의 학습 자료를 쌓습니다.</p>
-        <a class="road-link" href="login.html" aria-label="로그인하고 학생 개인 자료실 이용하기">로그인하고 시작하기</a>
+
+    <div class="tracker-feature" id="homemath-tracker">
+      <div>
+        <span class="live">지금 운영 중</span>
+        <h3>집수학 기록장</h3>
+        <p>오늘 무엇을 얼마나 했는지 적어 두면, 한 달이 지나 아이가 걸어온 길이 한눈에 보여요. 채점은 대부분 어머니가 하시니까, 어머니가 쉽게 적을 수 있게 만들었어요.</p>
+        <ul class="tf-list">
+          <li><b>기록 달력</b> · 교재·쪽수·공부 시간을 날짜 칸에</li>
+          <li><b>계획·통계</b> · 교재별 요일 계획과 주간·월간 통계</li>
+          <li><b>정답률 표기장</b> · 문제집 단원별 정답률과 다시 푼 결과</li>
+          <li><b>오답 노트</b> · 조건 정리, 풀이 설계, 사진</li>
+          <li><b>월간 리포트</b> · 한 달 공부 시간과 정답률 변화를 한 장으로 저장·인쇄</li>
+        </ul>
+        <div class="tf-btns">
+          <a class="btn btn-primary" href="tracker.html?demo=1">로그인 없이 샘플 미리보기</a>
+          <a class="btn btn-outline" href="login.html?next=tracker.html">로그인하고 시작하기</a>
+        </div>
       </div>
+      <div class="tf-mock" aria-hidden="true">
+        <div class="mh"><span>기록 달력</span><span>이번 달</span></div>
+        <div class="tf-cal">
+          <i></i><i></i><i class="on"></i><i class="on"></i><i class="on o"></i><i></i><i></i>
+          <i class="on"></i><i class="on"></i><i></i><i class="on o"></i><i class="on"></i><i class="o"></i><i></i>
+          <i class="on"></i><i class="on o"></i><i class="on"></i><i class="on"></i><i></i><i class="on"></i><i></i>
+          <i class="on"></i><i class="on"></i><i class="on o"></i><i></i><i></i><i></i><i></i>
+        </div>
+        <div class="bars">
+          <div><span>처음 풀 때</span><s style="--w:72%"></s><b>72%</b></div>
+          <div><span>다시 풀고</span><s style="--w:91%"></s><b>91%</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="road-grid compact">
       <div class="road-card active">
-        <span class="road-badge">운영 중</span>
         <h3>인증방</h3>
-        <p>함께 공부하는 학생들이 오늘의 공부를 올리고 서로의 꾸준함을 확인합니다.</p>
+        <p>함께 공부하는 친구들과 오늘의 공부를 올리고 서로 응원해요.</p>
         <a class="road-link" href="login.html" aria-label="로그인하고 ARK 인증방 이용하기">인증방 들어가기</a>
       </div>
       <div class="road-card active">
-        <span class="road-badge">운영 중</span>
         <h3>선생님 1:1 상담</h3>
-        <p>학부모님과 학생이 선생님에게만 질문을 남기고 답변을 받습니다. 다른 사람에게는 보이지 않아요.</p>
+        <p>선생님에게만 보이는 질문을 남기고 답을 받아요.</p>
         <a class="road-link" href="consult.html" aria-label="로그인하고 선생님 1:1 상담 남기기">상담 남기기</a>
       </div>
       <div class="road-card active">
-        <span class="road-badge">운영 중</span>
         <h3>학부모 이야기방</h3>
-        <p>아크스터디랩 학부모님들이 아이 공부에 대한 고민과 경험을 글과 댓글로 나눕니다.</p>
+        <p>아이 공부 고민과 경험을 글과 댓글로 나눠요.</p>
         <a class="road-link" href="community.html" aria-label="로그인하고 학부모 이야기방 들어가기">이야기방 들어가기</a>
       </div>
       <div class="road-card active">
-        <span class="road-badge">운영 중</span>
-        <h3>학생·학부모 관리</h3>
-        <p>학생의 학습 기록과 강의 이용 상태를 계정별 화면에서 확인하고 관리합니다.</p>
-        <a class="road-link" href="login.html" aria-label="ARK STUDY LAB 학생 학부모 로그인">계정으로 확인하기</a>
-      </div>
-      <div class="road-card">
-        <span class="road-badge">준비 중</span>
-        <h3>강의 자료실</h3>
-        <p>강의 자료를 업로드하고 학생별로 필요한 자료를 편리하게 나누는 공간입니다.</p>
+        <h3>학생 자료실 · 학부모 강의실</h3>
+        <p>학생은 내 기록과 자료를, 학부모님은 자녀 기록과 강의를 한곳에서 봐요.</p>
+        <a class="road-link" href="login.html" aria-label="ARK STUDY LAB 학생 학부모 로그인">로그인하기</a>
       </div>
     </div>
+    <p class="soon-line"><b>준비 중</b>강의 자료실 · 열리면 이곳에서 알려 드릴게요.</p>
     <p class="system-note">처음 이용하나요? 회원가입 후 학생 또는 학부모 계정을 선택하면 알맞은 화면으로 연결됩니다.</p>
-  </div>
-</section>
-
-<section class="section alt legacy-roadmap" id="roadmap-legacy" aria-hidden="true">
-  <div class="container">
-    <div class="sec-head">
-      <span class="tag">Coming Soon</span>
-      <h2>앞으로 준비 중인 서비스</h2>
-      <p>학생·학부모 관리, 학생 개인 자료실, 강의 스트리밍 등 온라인 운영 시스템을 순차적으로 확장할 예정입니다.</p>
-    </div>
-    <div class="road-grid">
-      <div class="road-card">
-        <span class="road-badge">준비중</span>
-        <h3>📂 학생 개인 자료실</h3>
-        <p>학생이 공부한 내용과 성장 과정을 기록하고 보관하는 개인 자료실</p>
-      </div>
-      <div class="road-card">
-        <span class="road-badge">준비중</span>
-        <h3>🧑‍🤝‍🧑 학습 인증방 운영 관리</h3>
-        <p>학부모 강의 수강 완료 시 열리는 아이 전용 학습 인증방의 개설·운영 현황을 관리자가 한눈에 관리하는 페이지</p>
-      </div>
-      <div class="road-card">
-        <span class="road-badge">준비중</span>
-        <h3>📁 강의 자료실</h3>
-        <p>강의 자료를 업로드·다운로드하고 과제를 주고받을 수 있는 자료 공간</p>
-      </div>
-      <div class="road-card">
-        <span class="road-badge">준비중</span>
-        <h3>🎥 실시간 강의 스트리밍</h3>
-        <p>선생님이 직접 실시간으로 강의를 송출할 수 있는 스트리밍 페이지</p>
-      </div>
-      <div class="road-card">
-        <span class="road-badge">준비중</span>
-        <h3>🗂 학생·학부모 관리</h3>
-        <p>학생과 학부모 정보, 상담 이력, 진행 상황을 통합 관리하는 관리자 페이지</p>
-      </div>
-    </div>
   </div>
 </section>
 
