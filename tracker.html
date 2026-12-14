@@ -290,7 +290,24 @@ function renderCal() {
     onSaved: async () => { await loadAll(); }
   });
   const dateInput = document.querySelector('#logFormWrap [data-f="date"]');
-  if (dateInput) dateInput.value = S.date;
+  if (dateInput) {
+    dateInput.value = S.date;
+    // 기록 날짜를 '오늘'로 바로 돌리는 버튼 + 날짜를 바꾸면 달력도 그 날로
+    const tb = document.createElement('button');
+    tb.type = 'button'; tb.className = 'sbtn'; tb.textContent = '오늘'; tb.style.cssText = 'margin-left:6px;min-height:36px;padding:4px 12px';
+    tb.addEventListener('click', () => { dateInput.value = ymd(new Date()); dateInput.dispatchEvent(new Event('change', { bubbles: true })); });
+    dateInput.insertAdjacentElement('afterend', tb);
+    dateInput.addEventListener('change', () => {
+      const v = dateInput.value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v === S.date) return;
+      S.date = v;
+      const d = parseD(v);
+      if (d.getFullYear() !== S.month[0] || d.getMonth() !== S.month[1]) S.month = [d.getFullYear(), d.getMonth()];
+      // 쓰던 내용은 그대로 두고 달력·제목만 새로
+      const keep = [...document.querySelectorAll('#logFormWrap [data-f]')].map(x => [x.dataset.f, x.value]).filter(([f]) => f !== 'date' && f !== 'msg');
+      renderCal(); renderPlan(); renderWrong();
+      keep.forEach(([f, val]) => { const x = document.querySelector(`#logFormWrap [data-f="${f}"]`); if (x && x.type !== 'file') { x.value = val; if (f === 'subject') x.dispatchEvent(new Event('change')); } });
+    });
+  }
   setupSubjectSeg();
   const bookInput = document.querySelector('#logFormWrap [data-f="book"]');
   if (bookInput) {
@@ -568,7 +585,7 @@ document.addEventListener('click', async e => {
   const a = b.dataset.act, rerender = () => { renderCal(); renderPlan(); };
   if (a === 'yprev' || a === 'ynext') { S.month = [S.month[0] + (a === 'ynext' ? 1 : -1), S.month[1]]; rerender(); }
   else if (a === 'mprev' || a === 'mnext') { const x = new Date(S.month[0], S.month[1] + (a === 'mnext' ? 1 : -1), 1); S.month = [x.getFullYear(), x.getMonth()]; rerender(); }
-  else if (a === 'mnow') { const x = new Date(); S.month = [x.getFullYear(), x.getMonth()]; rerender(); }
+  else if (a === 'mnow') { const x = new Date(); S.month = [x.getFullYear(), x.getMonth()]; S.date = ymd(x); rerender(); renderWrong(); }
   else if (a === 'wprev' || a === 'wnext') { const m = S.wk ? parseD(S.wk) : (() => { const t = new Date(); t.setDate(t.getDate() - (t.getDay()+6)%7); return t; })(); m.setDate(m.getDate() + (a === 'wnext' ? 7 : -7)); S.wk = ymd(m); renderPlan(); }
   else if (a === 'wnow') { S.wk = null; renderPlan(); }
   else if (a === 'subj') { S.subj = b.dataset.v; renderCal(); }
