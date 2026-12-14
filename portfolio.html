@@ -29,7 +29,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-client.js"></script>
-<script src="study-feedback.js?v=20261206c"></script>
+<script src="study-feedback.js?v=20261214a"></script>
 <script src="study-log-form.js?v=20261209a"></script>
 <script>
 const contentEl = document.getElementById('content');
@@ -157,8 +157,9 @@ async function loadLogs() {
   }
 
   const logsWithImages = await attachImageUrls(logs);
+  await loadCommentAccess();
 
-  listEl.innerHTML = logsWithImages.map(log => `
+  listEl.innerHTML = commentLockedBanner() + logsWithImages.map(log => `
     <div class="log-entry" data-id="${log.id}">
       <div class="log-main">
         <div class="log-date">${log.study_date}${log.subject ? ' · ' + escapeHtml(log.subject) : ''}${uploaderTag(log)}</div>
