@@ -44,7 +44,17 @@
 .cal .sel{outline:2.5px solid var(--navy-deep);outline-offset:1px}
 .cal .ln{font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal .w{font-size:11.5px;color:var(--red)}
+.cal .ln.m::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--navy);margin-right:3px;vertical-align:1px}
+.cal .ln.o{color:#2f7d5b}
+.cal .ln.o::before{content:'';display:inline-block;width:7px;height:7px;border-radius:2px;background:#2f9a6b;margin-right:3px;vertical-align:1px}
+.subj-h{font-size:14px;margin:12px 0 4px;color:var(--navy-deep)}
+.subj-h.o{color:#2f7d5b}
+.tag.o{background:#e6f4ec;color:#2f7d5b}
+.seg{display:flex;gap:6px;margin-bottom:10px}
+.seg .chip{flex:1}
+.wk .sub td{font-weight:700;background:#f4f6fb}
 .cal .dot{display:none;font-size:12px;color:var(--navy)}
+.cal .dot .o{color:#2f9a6b}
 .big{font-size:34px;font-weight:800;color:var(--navy-deep);line-height:1}
 .sum4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
 .sum4>div{border:1.5px solid #e8eaf1;border-radius:12px;padding:10px 12px;display:grid;gap:2px}
@@ -119,7 +129,7 @@ const toast = m => { const t = document.getElementById('toast'); t.textContent =
 const WRONG_BUCKET = 'wrong-note-images';
 
 const S = { me: null, kids: [], kid: null, tab: 'cal', date: ymd(new Date()), month: [new Date().getFullYear(), new Date().getMonth()],
-  wk: null, metric: 'min', logs: [], plans: [], books: [], units: [], wrongs: [], book: null, urls: {} };
+  wk: null, metric: 'min', subj: 'all', formSubj: 'math', logs: [], plans: [], books: [], units: [], wrongs: [], book: null, urls: {} };
 
 /* ---------- 시작 ---------- */
 async function init() {
@@ -205,6 +215,12 @@ async function loadAll() {
 const renderAll = () => { renderCal(); renderPlan(); renderRate(); renderWrong(); };
 
 const keyOf = l => (l.book || l.subject || '기타').trim();
+const isMath = l => (l.subject || '').trim() === '수학';
+const subjOK = l => S.subj === 'all' || (S.subj === 'math') === isMath(l);
+// 화면에 보이는 이름: 수학은 교재 이름, 다른 과목은 '과목 · 교재'
+const labelOf = l => isMath(l) ? (l.book || '수학').trim() : [(l.subject || '기타').trim(), (l.book || '').trim()].filter(Boolean).join(' · ');
+// 교재(계획) 이름이 수학인지: 그 이름으로 남긴 기록이 수학이거나, 아직 기록이 없으면 수학으로 봄
+const keyIsMath = k => { const ls = S.logs.filter(l => keyOf(l) === k); return !ls.length || ls.some(isMath); };
 const pagesOf = l => l.page_from != null ? (l.page_to ?? l.page_from) - l.page_from + 1 : 0;
 const valOf = (l, m) => m === 'min' ? (l.minutes_spent || 0) : pagesOf(l);
 const logsOn = ds => S.logs.filter(l => l.study_date === ds);
@@ -222,16 +238,20 @@ function renderCal() {
   const unfixed = new Set(S.wrongs.filter(w => !w.fixed_at).map(w => w.study_date));
   const cells = ['일','월','화','수','목','금','토'].map((w, i) => `<div class="wd${i===0?' sun':''}">${w}</div>`);
   for (let i = 0; i < first.getDay(); i++) cells.push('<div></div>');
-  let cnt = 0, tm = 0;
+  let cnt = 0, tm = 0, tmM = 0;
   for (let d = 1; d <= last; d++) {
-    const k = ymd(new Date(cy, cm, d)), ls = logsOn(k), w = unfixed.has(k);
+    const k = ymd(new Date(cy, cm, d)), ls = logsOn(k).filter(subjOK), w = unfixed.has(k);
     if (ls.length) cnt++;
     tm += ls.reduce((s, l) => s + (l.minutes_spent || 0), 0);
-    const lines = ls.slice(0, 2).map(l => `<span class="ln">${esc(keyOf(l))}${l.page_from != null ? ' ' + esc(pageTxt(l)) : ''}</span>`).join('') + (ls.length > 2 ? `<span class="ln muted">외 ${ls.length-2}개</span>` : '');
-    cells.push(`<button data-day="${k}" class="${ls.length?'on':''}${k===tdy?' td':''}${k===S.date?' sel':''}" aria-label="${cy}년 ${cm+1}월 ${d}일${ls.length ? `, 기록 ${ls.length}개` : ', 기록 없음'}${w ? ', 다시 볼 오답 있음' : ''}"><span class="n">${d}</span>${lines}${w ? '<span class="w">다시 볼 오답</span>' : ''}${ls.length ? `<span class="dot">●${ls.length>1?ls.length:''}</span>` : ''}</button>`);
+    tmM += ls.filter(isMath).reduce((s, l) => s + (l.minutes_spent || 0), 0);
+    const mls = ls.filter(isMath), ols = ls.filter(l => !isMath(l));
+    const oSubj = [...new Set(ols.map(l => (l.subject || '기타').trim()))];
+    const lines = mls.slice(0, 2).map(l => `<span class="ln m">${esc(labelOf(l))}${l.page_from != null ? ' ' + esc(pageTxt(l)) : ''}</span>`).join('') + (mls.length > 2 ? `<span class="ln muted">수학 외 ${mls.length-2}개</span>` : '')
+      + (oSubj.length ? `<span class="ln o">${esc(oSubj.join('·'))}</span>` : '');
+    cells.push(`<button data-day="${k}" class="${ls.length?'on':''}${k===tdy?' td':''}${k===S.date?' sel':''}" aria-label="${cy}년 ${cm+1}월 ${d}일${ls.length ? `, 기록 ${ls.length}개` : ', 기록 없음'}${w ? ', 다시 볼 오답 있음' : ''}"><span class="n">${d}</span>${lines}${w ? '<span class="w">다시 볼 오답</span>' : ''}${ls.length ? `<span class="dot">${mls.length ? '●' : ''}${ols.length ? '<span class="o">■</span>' : ''}</span>` : ''}</button>`);
   }
   const y0 = Math.min(2025, cy), y1 = Math.max(new Date().getFullYear() + 3, cy);
-  const dd = parseD(S.date), dayLogs = logsOn(S.date), dayPlans = plansOn(S.date);
+  const dd = parseD(S.date), dayLogs = logsOn(S.date).filter(subjOK), dayPlans = plansOn(S.date);
   el.innerHTML = `
   <div class="box">
     <div class="row sp">
@@ -246,14 +266,16 @@ function renderCal() {
         <button class="sbtn" data-act="mnow">오늘로</button>
       </div>
     </div>
-    <p class="muted" style="margin-top:6px"><b class="big" style="font-size:24px">${cnt}일</b> 기록했어요 · 총 ${fm(tm)}. 빈칸이 있어도 괜찮아요. 쉬어 가는 날도 과정의 일부예요.</p>
+    <div class="row" style="margin-top:10px" role="group" aria-label="과목 보기">${[['all','전체'],['math','🧮 수학'],['other','📚 다른 과목']].map(([v, t]) => `<button class="chip" data-act="subj" data-v="${v}" aria-pressed="${S.subj===v}">${t}</button>`).join('')}</div>
+    <p class="muted" style="margin-top:6px"><b class="big" style="font-size:24px">${cnt}일</b> 기록했어요 · 총 ${fm(tm)}${S.subj === 'all' && tm ? ` (수학 ${fm(tmM)} · 다른 과목 ${fm(tm - tmM)})` : ''}. 빈칸이 있어도 괜찮아요. 쉬어 가는 날도 과정의 일부예요.</p>
+    <p class="muted" style="margin-top:2px"><span style="color:var(--navy)">●</span> 수학 &nbsp; <span style="color:#2f9a6b">■</span> 다른 과목</p>
     <div class="cal">${cells.join('')}</div>
   </div>
   <div class="two">
     <div class="box">
       <h2>${dd.getFullYear()}년 ${dd.getMonth()+1}월 ${dd.getDate()}일(${DOW[dowOf(S.date)]}) 기록</h2>
       ${dayPlans.length ? `<div class="row" style="margin:6px 0"><span class="muted">이날 계획:</span>${dayPlans.map(p => { const done = dayLogs.some(l => keyOf(l) === p.book.trim()); return `<span class="tag${done?' ok':''}">${esc(p.book)}${done?' · 했어요':''}</span>`; }).join('')}</div>` : ''}
-      <ul class="list">${dayLogs.length ? dayLogs.map(l => `<li><div class="row sp"><strong>${esc(keyOf(l))}</strong><span class="muted">${esc(pageTxt(l))}${l.minutes_spent ? ' · ' + fm(l.minutes_spent) : ''}</span></div><div class="pre muted">${esc(l.content)}</div></li>`).join('') : '<li class="muted">이날 기록이 없어요.</li>'}</ul>
+      ${dayLogs.length ? [['수학', dayLogs.filter(isMath), ''], ['다른 과목', dayLogs.filter(l => !isMath(l)), 'o']].filter(g => g[1].length).map(([h, ls, c]) => `<h3 class="subj-h ${c}">${c ? '📚' : '🧮'} ${h} · ${fm(ls.reduce((s, l) => s + (l.minutes_spent || 0), 0))}</h3><ul class="list">${ls.map(l => `<li><div class="row sp"><strong>${esc(labelOf(l))}</strong><span class="muted">${esc(pageTxt(l))}${l.minutes_spent ? ' · ' + fm(l.minutes_spent) : ''}</span></div><div class="pre muted">${esc(l.content)}</div></li>`).join('')}</ul>`).join('') : '<ul class="list"><li class="muted">이날 기록이 없어요.</li></ul>'}
       <p class="muted" style="margin-top:8px">기록을 고치거나 사진을 보려면 ${S.me.role === 'student' ? '<a href="portfolio.html" style="text-decoration:underline">내 개인 자료실</a>' : '<a href="parent.html" style="text-decoration:underline">학부모 강의실</a>'}에서 볼 수 있어요.</p>
     </div>
     <div class="box">
@@ -269,6 +291,7 @@ function renderCal() {
   });
   const dateInput = document.querySelector('#logFormWrap [data-f="date"]');
   if (dateInput) dateInput.value = S.date;
+  setupSubjectSeg();
   const bookInput = document.querySelector('#logFormWrap [data-f="book"]');
   if (bookInput) {
     const names = [...new Set([...S.plans.map(p => p.book), ...S.logs.map(l => l.book).filter(Boolean)])].slice(-12);
@@ -279,6 +302,32 @@ function renderCal() {
   document.getElementById('mSel').onchange = e => { S.month = [S.month[0], +e.target.value]; renderCal(); renderPlan(); };
 }
 
+// 기록 올리기: 먼저 '수학 / 다른 과목'을 고르게 함
+function setupSubjectSeg() {
+  const wrap = document.getElementById('logFormWrap'), sel = wrap?.querySelector('[data-f="subject"]');
+  if (!sel) return;
+  const grp = sel.closest('.form-group') || sel.parentElement, mathOpt = [...sel.options].find(o => o.value === '수학');
+  const seg = document.createElement('div');
+  seg.className = 'seg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', '무엇을 기록할까요');
+  seg.innerHTML = `<button type="button" class="chip" data-v="math">🧮 수학</button><button type="button" class="chip" data-v="other">📚 다른 과목</button>`;
+  wrap.prepend(seg);
+  const apply = v => {
+    S.formSubj = v;
+    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+    if (v === 'math') {
+      sel.value = '수학'; sel.dispatchEvent(new Event('change'));
+      grp.style.display = 'none';
+      if (mathOpt) mathOpt.hidden = false;
+    } else {
+      if (sel.value === '수학') { sel.value = ''; sel.dispatchEvent(new Event('change')); }
+      if (mathOpt) mathOpt.hidden = true;
+      grp.style.display = '';
+    }
+  };
+  seg.addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { apply(b.dataset.v); if (b.dataset.v === 'other') sel.focus(); } });
+  apply(S.subj === 'other' ? 'other' : S.subj === 'math' ? 'math' : S.formSubj);
+}
+
 /* ---------- 계획·통계 ---------- */
 function renderPlan() {
   const el = document.getElementById('t-plan'), m = S.metric;
@@ -287,13 +336,17 @@ function renderPlan() {
   const mon = S.wk ? parseD(S.wk) : (() => { const t = new Date(); t.setDate(t.getDate() - (t.getDay()+6)%7); return t; })();
   const dates = Array.from({length: 7}, (_, i) => { const x = new Date(mon); x.setDate(x.getDate()+i); return ymd(x); });
   const sun = parseD(dates[6]), tdy = ymd(new Date());
-  const books = [...new Set([...S.plans.map(p => p.book.trim()), ...dates.flatMap(d => logsOn(d).map(keyOf))])];
+  const books = [...new Set([...S.plans.map(p => p.book.trim()), ...dates.flatMap(d => logsOn(d).map(keyOf))])].sort((a, b) => keyIsMath(b) - keyIsMath(a));
+  const mBooks = books.filter(keyIsMath), oBooks = books.filter(b => !keyIsMath(b));
   const rowOf = b => {
-    const cells = dates.map(d => logsOn(d).filter(l => b == null || keyOf(l) === b).reduce((s, l) => s + valOf(l, m), 0));
-    const pl = dates.map(d => plansOn(d).filter(p => b == null || p.book.trim() === b).reduce((s, p) => s + ((m === 'min' ? p.daily_minutes : p.daily_pages) || 0), 0));
+    const hit = k => b == null || (typeof b === 'function' ? b(k) : k === b);
+    const cells = dates.map(d => logsOn(d).filter(l => hit(keyOf(l))).reduce((s, l) => s + valOf(l, m), 0));
+    const pl = dates.map(d => plansOn(d).filter(p => hit(p.book.trim())).reduce((s, p) => s + ((m === 'min' ? p.daily_minutes : p.daily_pages) || 0), 0));
     const upto = i => dates[i] <= tdy; // 아직 오지 않은 날은 달성률에서 뺌
     const tot = cells.reduce((a, c) => a + c, 0), nd = cells.filter(c => c > 0).length, plan = pl.reduce((a, c) => a + c, 0);
-    const planSoFar = pl.reduce((a, c, i) => a + (upto(i) ? c : 0), 0), doneP = cells.reduce((a, c, i) => a + (pl[i] > 0 && upto(i) ? c : 0), 0);
+    const planned = new Set(S.plans.map(p => p.book.trim()));
+    const cellsP = dates.map(d => logsOn(d).filter(l => hit(keyOf(l)) && planned.has(keyOf(l))).reduce((s, l) => s + valOf(l, m), 0));
+    const planSoFar = pl.reduce((a, c, i) => a + (upto(i) ? c : 0), 0), doneP = cellsP.reduce((a, c, i) => a + (pl[i] > 0 && upto(i) ? c : 0), 0);
     return { cells, tot, avg: nd ? tot / nd : 0, plan, rate: pct(doneP, planSoFar) };
   };
   const td = v => v ? fv(v, m) : '–';
@@ -338,12 +391,13 @@ function renderPlan() {
       <div class="row"><button class="sbtn" data-act="wprev">이전 주</button><button class="sbtn" data-act="wnow">이번 주</button><button class="sbtn" data-act="wnext">다음 주</button></div></div>
     <div class="row" style="margin-top:8px"><button class="chip" data-act="metric" data-m="min" aria-pressed="${m==='min'}">공부 시간</button><button class="chip" data-act="metric" data-m="pg" aria-pressed="${m==='pg'}">분량(쪽)</button></div>
     <div class="sum4">${[[fv(all.tot, m), '주간 합계'], [all.avg ? fv(all.avg, m) : '–', '공부한 날 일평균'], [nd + '일', '공부한 날'], [all.rate == null ? '–' : all.rate + '%', '계획 달성률']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>
-    <div class="scroll" style="margin-top:12px"><table class="wk"><thead><tr><th>교재</th>${dates.map((d, i) => `<th>${parseD(d).getMonth()+1}.${parseD(d).getDate()}<br>${DOW[i]}</th>`).join('')}<th>주간 합계</th><th>일평균</th><th>계획</th><th>달성률</th></tr></thead><tbody>${books.map(b => tr(b, rowOf(b))).join('')}${tr('합계', all, 'tot')}</tbody></table></div>
+    <div class="scroll" style="margin-top:12px"><table class="wk"><thead><tr><th>교재</th>${dates.map((d, i) => `<th>${parseD(d).getMonth()+1}.${parseD(d).getDate()}<br>${DOW[i]}</th>`).join('')}<th>주간 합계</th><th>일평균</th><th>계획</th><th>달성률</th></tr></thead><tbody>${mBooks.map(b => tr(b, rowOf(b))).join('')}${mBooks.length && oBooks.length ? tr('🧮 수학 소계', rowOf(keyIsMath), 'sub') : ''}${oBooks.map(b => tr(b, rowOf(b))).join('')}${mBooks.length && oBooks.length ? tr('📚 다른 과목 소계', rowOf(k => !keyIsMath(k)), 'sub') : ''}${tr('합계', all, 'tot')}</tbody></table></div>
     <p class="muted" style="margin-top:8px">일평균은 공부한 날로만 나눠요. 달성률은 오늘까지, 계획이 있는 요일에 한 양만 계획과 비교해요. 교재 칸을 비우고 기록하면 과목 이름으로 묶여요.</p>
   </div>
   <div class="box">
     <h2>월간 통계 · ${cy}년 ${cm+1}월</h2>
     <div class="sum4">${[[fm(tm), `총 공부 시간 · ${tp}쪽`], [studied ? fm(tm / studied) : '–', `일평균 (공부한 ${studied}일)`], [weeks >= 1 ? fm(tm / weeks) : (tm ? fm(tm) : '–'), '주평균 시간'], [weeks >= 1 ? Math.round(tp / weeks) + '쪽' : tp + '쪽', '주평균 분량']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>
+    ${tm ? `<p class="muted" style="margin-top:8px">🧮 수학 ${fm(mds.reduce((s, d) => s + logsOn(d).filter(isMath).reduce((a, l) => a + (l.minutes_spent || 0), 0), 0))} · 📚 다른 과목 ${fm(mds.reduce((s, d) => s + logsOn(d).filter(l => !isMath(l)).reduce((a, l) => a + (l.minutes_spent || 0), 0), 0))}</p>` : ''}
     <div class="mbars" aria-label="날짜별 공부 시간">${mins.map((v, i) => `<div title="${cm+1}월 ${i+1}일 ${fm(v)}"><i style="height:${Math.round(v / mx * 100)}%"></i><span>${(i+1) % 5 === 0 || i === 0 ? i+1 : ''}</span></div>`).join('')}</div>
     <p class="muted" style="margin-top:6px">달은 '기록 달력'에서 바꾸면 같이 바뀌어요.</p>
   </div>`;
@@ -517,6 +571,7 @@ document.addEventListener('click', async e => {
   else if (a === 'mnow') { const x = new Date(); S.month = [x.getFullYear(), x.getMonth()]; rerender(); }
   else if (a === 'wprev' || a === 'wnext') { const m = S.wk ? parseD(S.wk) : (() => { const t = new Date(); t.setDate(t.getDate() - (t.getDay()+6)%7); return t; })(); m.setDate(m.getDate() + (a === 'wnext' ? 7 : -7)); S.wk = ymd(m); renderPlan(); }
   else if (a === 'wnow') { S.wk = null; renderPlan(); }
+  else if (a === 'subj') { S.subj = b.dataset.v; renderCal(); }
   else if (a === 'metric') { S.metric = b.dataset.m; renderPlan(); }
   else if (a === 'pldel') { const { error } = await sb.from('study_plans').delete().eq('id', b.dataset.id); if (error) return toast('지우지 못했어요.'); toast('계획에서 뺐어요.'); await loadAll(); }
   else if (a === 'unitdel') { const { error } = await sb.from('workbook_units').delete().eq('id', b.dataset.id); if (error) return toast('지우지 못했어요.'); await loadAll(); }
