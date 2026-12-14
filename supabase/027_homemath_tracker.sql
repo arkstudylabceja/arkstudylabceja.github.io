@@ -113,8 +113,7 @@ begin
   return new;
 end;
 $$;
-drop trigger if exists trg_workbook_units_owner on public.workbook_units;
-create trigger trg_workbook_units_owner
+create or replace trigger trg_workbook_units_owner
   before insert or update of workbook_id on public.workbook_units
   for each row execute function public.workbook_units_match_owner();
 
@@ -140,24 +139,33 @@ declare t text;
 begin
   foreach t in array array['study_plans','workbooks','workbook_units','wrong_notes'] loop
     execute format('alter table public.%I enable row level security', t);
-    execute format('drop policy if exists %I on public.%I', t||'_select', t);
-    execute format('create policy %I on public.%I for select using (public.can_read_student_data(auth.uid(), student_id))', t||'_select', t);
-    execute format('drop policy if exists %I on public.%I', t||'_insert', t);
-    execute format('create policy %I on public.%I for insert with check (public.can_write_student_data(auth.uid(), student_id))', t||'_insert', t);
-    execute format('drop policy if exists %I on public.%I', t||'_update', t);
-    execute format('create policy %I on public.%I for update using (public.can_write_student_data(auth.uid(), student_id)) with check (public.can_write_student_data(auth.uid(), student_id))', t||'_update', t);
-    execute format('drop policy if exists %I on public.%I', t||'_delete', t);
-    execute format('create policy %I on public.%I for delete using (public.can_write_student_data(auth.uid(), student_id))', t||'_delete', t);
+    -- 이미 있으면 건너뜀 (기존 규칙을 지우지 않음)
+    if not exists (select 1 from pg_policies where schemaname='public' and tablename=t and policyname=t||'_select') then
+      execute format('create policy %I on public.%I for select using (public.can_read_student_data(auth.uid(), student_id))', t||'_select', t);
+    end if;
+    if t <> 'workbook_units' and not exists (select 1 from pg_policies where schemaname='public' and tablename=t and policyname=t||'_insert') then
+      execute format('create policy %I on public.%I for insert with check (public.can_write_student_data(auth.uid(), student_id))', t||'_insert', t);
+    end if;
+    if not exists (select 1 from pg_policies where schemaname='public' and tablename=t and policyname=t||'_update') then
+      execute format('create policy %I on public.%I for update using (public.can_write_student_data(auth.uid(), student_id)) with check (public.can_write_student_data(auth.uid(), student_id))', t||'_update', t);
+    end if;
+    if not exists (select 1 from pg_policies where schemaname='public' and tablename=t and policyname=t||'_delete') then
+      execute format('create policy %I on public.%I for delete using (public.can_write_student_data(auth.uid(), student_id))', t||'_delete', t);
+    end if;
   end loop;
 end $$;
 
 -- workbook_units: 단원을 넣을 때 student_id 는 트리거가 채우지만, 권한 검사는 문제집 기준으로도 한 번 더
-drop policy if exists workbook_units_insert on public.workbook_units;
-create policy workbook_units_insert on public.workbook_units
-  for insert with check (
-    exists (select 1 from public.workbooks w
-            where w.id = workbook_id and public.can_write_student_data(auth.uid(), w.student_id))
-  );
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname='public' and tablename='workbook_units' and policyname='workbook_units_insert') then
+    create policy workbook_units_insert on public.workbook_units
+      for insert with check (
+        exists (select 1 from public.workbooks w
+                where w.id = workbook_id and public.can_write_student_data(auth.uid(), w.student_id))
+      );
+  end if;
+end $$;
 
 -- 5) 오답 사진 저장소 (비공개, 폴더 = 아이 id) ------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -192,23 +200,35 @@ $$;
 revoke all on function public.can_write_student_folder(uuid, text) from public;
 grant execute on function public.can_write_student_folder(uuid, text) to authenticated;
 
-drop policy if exists "wrong_note_images_select" on storage.objects;
-create policy "wrong_note_images_select" on storage.objects
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='wrong_note_images_select') then
+    create policy "wrong_note_images_select" on storage.objects
   for select to authenticated
   using (bucket_id = 'wrong-note-images'
          and public.can_read_student_folder(auth.uid(), (storage.foldername(name))[1]));
+  end if;
+end $$;
 
-drop policy if exists "wrong_note_images_insert" on storage.objects;
-create policy "wrong_note_images_insert" on storage.objects
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='wrong_note_images_insert') then
+    create policy "wrong_note_images_insert" on storage.objects
   for insert to authenticated
   with check (bucket_id = 'wrong-note-images'
               and public.can_write_student_folder(auth.uid(), (storage.foldername(name))[1]));
+  end if;
+end $$;
 
-drop policy if exists "wrong_note_images_delete" on storage.objects;
-create policy "wrong_note_images_delete" on storage.objects
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='wrong_note_images_delete') then
+    create policy "wrong_note_images_delete" on storage.objects
   for delete to authenticated
   using (bucket_id = 'wrong-note-images'
          and public.can_write_student_folder(auth.uid(), (storage.foldername(name))[1]));
+  end if;
+end $$;
 
 do $$
 begin
