@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>집수학 기록장 | ARK STUDY LAB</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1631">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="app-style.css">
+<style>
+.tr-wrap{max-width:1100px;width:100%;margin:0 auto;padding:20px 16px 60px}
+.tr-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.tr-head h1{font-size:26px;color:var(--navy-deep)}
+.kids{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1.5px solid #d8dbe6;background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:40px;color:var(--text)}
+.chip[aria-pressed=true]{background:var(--navy-deep);border-color:var(--navy-deep);color:#fff}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 16px;border-bottom:2px solid #e2e5ee}
+.tabs button{border:0;background:none;font:inherit;font-size:15px;padding:10px 14px;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;min-height:44px}
+.tabs button[aria-selected=true]{color:var(--navy-deep);font-weight:800;border-color:var(--gold)}
+.box{background:#fff;border-radius:var(--radius);padding:18px;box-shadow:0 2px 10px rgba(11,22,49,.05);margin-bottom:16px}
+.box h2{font-size:18px;color:var(--navy-deep);margin-bottom:8px}
+.box h3{font-size:15px;color:var(--navy-deep);margin:14px 0 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{justify-content:space-between}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.tr-wrap input,.tr-wrap select,.tr-wrap textarea{font:inherit;font-size:16px;border:1.5px solid #e2e5ee;border-radius:10px;padding:9px 11px;background:#fafbfc;width:100%;min-height:44px}
+.tr-wrap textarea{min-height:80px}
+.tr-wrap select.auto,.tr-wrap input.auto{width:auto}
+.tr-wrap label.lb{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+.sbtn{border:1.5px solid #d8dbe6;background:#fff;border-radius:10px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer;min-height:40px;color:var(--text)}
+.sbtn.pri{background:var(--navy-deep);color:#fff;border-color:var(--navy-deep)}
+.muted{color:var(--muted);font-size:13.5px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:10px}
+.cal .wd{text-align:center;font-size:12.5px;color:var(--muted)}
+.cal .wd.sun{color:var(--red)}
+.cal button{all:unset;box-sizing:border-box;cursor:pointer;min-height:90px;border:1.5px solid #e8eaf1;border-radius:10px;padding:5px;display:flex;flex-direction:column;gap:2px;overflow:hidden;background:#fff}
+.cal button:focus-visible{outline:3px solid var(--gold)}
+.cal .n{font-size:13px;font-weight:800;color:var(--muted)}
+.cal .on{background:#f4f6fb;border-color:var(--navy)}
+.cal .on .n{color:var(--navy-deep)}
+.cal .td .n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#fff}
+.cal .sel{outline:2.5px solid var(--navy-deep);outline-offset:1px}
+.cal .ln{font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal .w{font-size:11.5px;color:var(--red)}
+.cal .dot{display:none;font-size:12px;color:var(--navy)}
+.big{font-size:34px;font-weight:800;color:var(--navy-deep);line-height:1}
+.sum4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+.sum4>div{border:1.5px solid #e8eaf1;border-radius:12px;padding:10px 12px;display:grid;gap:2px}
+.sum4 b{font-size:22px;color:var(--navy-deep)}
+.sum4 span{font-size:12.5px;color:var(--muted)}
+table.wk{border-collapse:collapse;width:100%;min-width:640px;font-size:13.5px}
+.wk th,.wk td{border:1px solid #e8eaf1;padding:6px 4px;text-align:center;white-space:nowrap}
+.wk th{background:#f4f6fb;color:var(--navy-deep)}
+.wk td:first-child,.wk th:first-child{text-align:left;padding-inline:8px;white-space:normal;min-width:6em}
+.wk .tot td{font-weight:800;background:#fbf3d9}
+.wk .sx{background:#f8f9fc}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.2em;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.bar .t{height:12px;border-radius:999px;background:#eef0f5;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;background:var(--green)}
+.bar i.lo{background:var(--gold)}
+.bar b{color:var(--text);text-align:right}
+.mbars{display:flex;align-items:flex-end;gap:2px;height:130px;margin-top:12px;border-bottom:1.5px solid var(--navy)}
+.mbars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.mbars i{display:block;width:100%;background:var(--navy);border-radius:3px 3px 0 0}
+.mbars span{font-size:10px;color:var(--muted);height:14px}
+.list{list-style:none}
+.list>li{padding:12px 0;border-top:1px dashed #e2e5ee}
+.list>li:first-child{border-top:0}
+.tag{display:inline-block;font-size:12px;padding:1px 9px;border-radius:999px;background:#f4f6fb;color:var(--navy)}
+.tag.ok{background:#eaf7ee;color:var(--green)}
+.pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.lbl{font-size:12.5px;font-weight:800;color:var(--navy);margin-top:6px}
+.pics{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.pics a{width:76px;height:76px;border-radius:8px;overflow:hidden;border:1px solid #e2e5ee;display:block;background:#f4f6fb}
+.pics img{width:100%;height:100%;object-fit:cover}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.nums label{font-size:12.5px;color:var(--muted)}
+.hint2{font-size:12.5px;color:#9a7a12}
+.scroll{overflow-x:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy-deep);color:#fff;padding:10px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:9}
+.toast.show{opacity:1}
+[hidden]{display:none!important}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.sum4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.cal{gap:3px}.cal button{min-height:54px;align-items:center;padding:3px}.cal .ln,.cal .w{display:none}.cal .dot{display:block}.nums{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="index.html" class="logo">ARK <span>STUDY LAB</span></a>
+  <div class="top-actions">
+    <a href="#" id="homeLink">🏠 내 강의실</a>
+    <span id="userName"></span>
+    <button id="logoutBtn">로그아웃</button>
+  </div>
+</div>
+
+<div class="tr-wrap" id="app">
+  <div class="loading">불러오는 중...</div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="supabase-client.js"></script>
+<script src="study-feedback.js"></script>
+<script src="study-log-form.js"></script>
+<script>
+{
+const app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parseD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const DOW = ['월','화','수','목','금','토','일'];
+const dowOf = ds => (parseD(ds).getDay() + 6) % 7;
+const toast = m => { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); };
+const WRONG_BUCKET = 'wrong-note-images';
+
+const S = { me: null, kids: [], kid: null, tab: 'cal', date: ymd(new Date()), month: [new Date().getFullYear(), new Date().getMonth()],
+  wk: null, metric: 'min', logs: [], plans: [], books: [], units: [], wrongs: [], book: null, urls: {} };
+
+/* ---------- 시작 ---------- */
+async function init() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { location.href = 'login.html'; return; }
+  const { data: profile } = await sb.from('profiles').select('*').eq('id', session.user.id).single();
+  if (!profile) { app.innerHTML = '<p class="empty-note">프로필을 불러오지 못했어요.</p>'; return; }
+  if (profile.account_status === 'suspended') { await sb.auth.signOut(); location.href = 'login.html?suspended=1'; return; }
+  S.me = profile;
+  document.getElementById('userName').textContent = profile.name + '님';
+  document.getElementById('homeLink').href = profile.role === 'student' ? 'student.html' : 'parent.html';
+
+  if (profile.role === 'student') {
+    if (!profile.guardian_consent_at) {
+      app.innerHTML = `<div class="box locked-box"><div class="icon">🛡️</div><h2>학부모 승인을 기다리고 있어요</h2><p>학부모님이 동의하시면 기록장이 열려요.</p></div>`;
+      return;
+    }
+    S.kids = [{ id: profile.id, name: profile.name }];
+  } else {
+    const { data: children } = await sb.rpc('get_my_children_consent');
+    S.kids = (children || []).filter(c => c.guardian_consent_at).map(c => ({ id: c.child_id, name: c.child_name }));
+    if (!S.kids.length) {
+      app.innerHTML = `<div class="box locked-box"><div class="icon">👪</div><h2>승인된 자녀 계정이 없어요</h2><p>학부모 강의실에서 자녀 계정을 만들고 승인하면 여기서 함께 기록할 수 있어요.</p><a class="btn" href="parent.html" style="display:inline-block;width:auto;padding:10px 20px;margin-top:12px;">학부모 강의실로</a></div>`;
+      return;
+    }
+  }
+  S.kid = S.kids[0].id;
+  const h = location.hash.slice(1);
+  if (['cal','plan','rate','wrong'].includes(h)) S.tab = h;
+  shell();
+  await loadAll();
+}
+
+function shell() {
+  app.innerHTML = `
+  <div class="tr-head">
+    <h1>집수학 기록장</h1>
+    <div class="kids" id="kids"></div>
+  </div>
+  <div class="tabs" role="tablist">
+    ${[['cal','기록 달력'],['plan','계획·통계'],['rate','정답률 표기장'],['wrong','오답 노트']].map(([k,v]) => `<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${v}</button>`).join('')}
+  </div>
+  <section id="t-cal"></section>
+  <section id="t-plan" hidden></section>
+  <section id="t-rate" hidden></section>
+  <section id="t-wrong" hidden></section>`;
+  renderKids(); showTab();
+}
+function renderKids() {
+  const el = document.getElementById('kids');
+  el.innerHTML = S.kids.length > 1 ? S.kids.map(k => `<button class="chip" data-kid="${esc(k.id)}" aria-pressed="${k.id===S.kid}">${esc(k.name)}</button>`).join('') : `<span class="muted">${esc(S.kids[0].name)}의 기록</span>`;
+}
+function showTab() {
+  for (const k of ['cal','plan','rate','wrong']) document.getElementById('t-'+k).hidden = k !== S.tab;
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === S.tab));
+  if (location.hash.slice(1) !== S.tab) history.replaceState(null, '', '#' + S.tab);
+}
+
+/* ---------- 데이터 ---------- */
+async function loadAll() {
+  const kid = S.kid;
+  const since = new Date(); since.setFullYear(since.getFullYear() - 1); since.setDate(1);
+  const [logs, plans, books, units, wrongs] = await Promise.all([
+    sb.from('study_logs').select('id, study_date, subject, content, minutes_spent, book, page_from, page_to').eq('student_id', kid).gte('study_date', ymd(since)).order('study_date').limit(3000),
+    sb.from('study_plans').select('*').eq('student_id', kid).order('created_at'),
+    sb.from('workbooks').select('*').eq('student_id', kid).order('created_at'),
+    sb.from('workbook_units').select('*').eq('student_id', kid).order('sort_order').order('created_at'),
+    sb.from('wrong_notes').select('*').eq('student_id', kid).order('study_date', { ascending: false }).order('created_at', { ascending: false }).limit(500)
+  ]);
+  const err = [logs, plans, books, units, wrongs].find(r => r.error);
+  if (err) {
+    app.insertAdjacentHTML('afterbegin', `<div class="msg show error">기록장을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요. (${esc(err.error.message)})</div>`);
+  }
+  if (kid !== S.kid) return;
+  S.logs = logs.data || []; S.plans = plans.data || []; S.books = books.data || []; S.units = units.data || []; S.wrongs = wrongs.data || [];
+  if (!S.books.find(b => b.id === S.book)) S.book = S.books[0]?.id || null;
+  renderAll();
+}
+const renderAll = () => { renderCal(); renderPlan(); renderRate(); renderWrong(); };
+
+const keyOf = l => (l.book || l.subject || '기타').trim();
+const pagesOf = l => l.page_from != null ? (l.page_to ?? l.page_from) - l.page_from + 1 : 0;
+const valOf = (l, m) => m === 'min' ? (l.minutes_spent || 0) : pagesOf(l);
+const logsOn = ds => S.logs.filter(l => l.study_date === ds);
+const plansOn = ds => S.plans.filter(p => (p.weekdays || []).includes(dowOf(ds)));
+const fm = m => m >= 60 ? `${Math.floor(m/60)}시간${m%60 ? ' ' + Math.round(m%60) + '분' : ''}` : `${Math.round(m)}분`;
+const fv = (v, m) => m === 'min' ? fm(v) : `${Math.round(v*10)/10}쪽`;
+const pct = (d, p) => p > 0 ? Math.round(d / p * 100) : null;
+const barH = (l, p) => `<div class="bar"><span>${l}</span><span class="t"><i class="${p != null && p < 70 ? 'lo' : ''}" style="width:${Math.min(p ?? 0, 100)}%"></i></span><b>${p == null ? '-' : p + '%'}</b></div>`;
+const pageTxt = l => l.page_from == null ? '' : (l.page_to != null && l.page_to !== l.page_from ? `${l.page_from}~${l.page_to}쪽` : `${l.page_from}쪽`);
+
+/* ---------- 기록 달력 ---------- */
+function renderCal() {
+  const el = document.getElementById('t-cal');
+  const [cy, cm] = S.month, first = new Date(cy, cm, 1), last = new Date(cy, cm+1, 0).getDate(), tdy = ymd(new Date());
+  const unfixed = new Set(S.wrongs.filter(w => !w.fixed_at).map(w => w.study_date));
+  const cells = ['일','월','화','수','목','금','토'].map((w, i) => `<div class="wd${i===0?' sun':''}">${w}</div>`);
+  for (let i = 0; i < first.getDay(); i++) cells.push('<div></div>');
+  let cnt = 0, tm = 0;
+  for (let d = 1; d <= last; d++) {
+    const k = ymd(new Date(cy, cm, d)), ls = logsOn(k), w = unfixed.has(k);
+    if (ls.length) cnt++;
+    tm += ls.reduce((s, l) => s + (l.minutes_spent || 0), 0);
+    const lines = ls.slice(0, 2).map(l => `<span class="ln">${esc(keyOf(l))}${l.page_from != null ? ' ' + esc(pageTxt(l)) : ''}</span>`).join('') + (ls.length > 2 ? `<span class="ln muted">외 ${ls.length-2}개</span>` : '');
+    cells.push(`<button data-day="${k}" class="${ls.length?'on':''}${k===tdy?' td':''}${k===S.date?' sel':''}" aria-label="${cy}년 ${cm+1}월 ${d}일${ls.length ? `, 기록 ${ls.length}개` : ', 기록 없음'}${w ? ', 다시 볼 오답 있음' : ''}"><span class="n">${d}</span>${lines}${w ? '<span class="w">다시 볼 오답</span>' : ''}${ls.length ? `<span class="dot">●${ls.length>1?ls.length:''}</span>` : ''}</button>`);
+  }
+  const y0 = Math.min(2025, cy), y1 = Math.max(new Date().getFullYear() + 3, cy);
+  const dd = parseD(S.date), dayLogs = logsOn(S.date), dayPlans = plansOn(S.date);
+  el.innerHTML = `
+  <div class="box">
+    <div class="row sp">
+      <h2 style="font-size:22px">${cy}년 ${cm+1}월</h2>
+      <div class="row">
+        <button class="sbtn" data-act="yprev">‹ 이전 해</button>
+        <select class="auto" id="ySel" aria-label="연도">${Array.from({length: y1-y0+1}, (_, i) => y0+i).map(y => `<option value="${y}"${y===cy?' selected':''}>${y}년</option>`).join('')}</select>
+        <button class="sbtn" data-act="ynext">다음 해 ›</button>
+        <button class="sbtn" data-act="mprev">이전 달</button>
+        <select class="auto" id="mSel" aria-label="월">${Array.from({length: 12}, (_, i) => `<option value="${i}"${i===cm?' selected':''}>${i+1}월</option>`).join('')}</select>
+        <button class="sbtn" data-act="mnext">다음 달</button>
+        <button class="sbtn" data-act="mnow">오늘로</button>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:6px"><b class="big" style="font-size:24px">${cnt}일</b> 기록했어요 · 총 ${fm(tm)}. 빈칸이 있어도 괜찮아요. 쉬어 가는 날도 과정의 일부예요.</p>
+    <div class="cal">${cells.join('')}</div>
+  </div>
+  <div class="two">
+    <div class="box">
+      <h2>${dd.getFullYear()}년 ${dd.getMonth()+1}월 ${dd.getDate()}일(${DOW[dowOf(S.date)]}) 기록</h2>
+      ${dayPlans.length ? `<div class="row" style="margin:6px 0"><span class="muted">이날 계획:</span>${dayPlans.map(p => { const done = dayLogs.some(l => keyOf(l) === p.book.trim()); return `<span class="tag${done?' ok':''}">${esc(p.book)}${done?' · 했어요':''}</span>`; }).join('')}</div>` : ''}
+      <ul class="list">${dayLogs.length ? dayLogs.map(l => `<li><div class="row sp"><strong>${esc(keyOf(l))}</strong><span class="muted">${esc(pageTxt(l))}${l.minutes_spent ? ' · ' + fm(l.minutes_spent) : ''}</span></div><div class="pre muted">${esc(l.content)}</div></li>`).join('') : '<li class="muted">이날 기록이 없어요.</li>'}</ul>
+      <p class="muted" style="margin-top:8px">기록을 고치거나 사진을 보려면 ${S.me.role === 'student' ? '<a href="portfolio.html" style="text-decoration:underline">내 개인 자료실</a>' : '<a href="parent.html" style="text-decoration:underline">학부모 강의실</a>'}에서 볼 수 있어요.</p>
+    </div>
+    <div class="box">
+      <h2>이날 기록 올리기</h2>
+      <div id="logFormWrap"></div>
+    </div>
+  </div>`;
+  const form = mountStudyLogForm(document.getElementById('logFormWrap'), {
+    getStudentId: () => S.kid,
+    submitLabel: '기록 남기기',
+    contentHint: '교재 이름과 쪽수를 위 칸에 따로 적어 두면 달력과 통계에 바로 보여요.',
+    onSaved: async () => { await loadAll(); }
+  });
+  const dateInput = document.querySelector('#logFormWrap [data-f="date"]');
+  if (dateInput) dateInput.value = S.date;
+  const bookInput = document.querySelector('#logFormWrap [data-f="book"]');
+  if (bookInput) {
+    const names = [...new Set([...S.plans.map(p => p.book), ...S.logs.map(l => l.book).filter(Boolean)])].slice(-12);
+    bookInput.setAttribute('list', 'bookList');
+    bookInput.insertAdjacentHTML('afterend', `<datalist id="bookList">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`);
+  }
+  document.getElementById('ySel').onchange = e => { S.month = [+e.target.value, S.month[1]]; renderCal(); renderPlan(); };
+  document.getElementById('mSel').onchange = e => { S.month = [S.month[0], +e.target.value]; renderCal(); renderPlan(); };
+}
+
+/* ---------- 계획·통계 ---------- */
+function renderPlan() {
+  const el = document.getElementById('t-plan'), m = S.metric;
+  const ds = S.date, dd = parseD(ds), on = plansOn(ds), es = logsOn(ds);
+  const sumB = (b, mm) => es.filter(l => keyOf(l) === b.trim()).reduce((s, l) => s + valOf(l, mm), 0);
+  const mon = S.wk ? parseD(S.wk) : (() => { const t = new Date(); t.setDate(t.getDate() - (t.getDay()+6)%7); return t; })();
+  const dates = Array.from({length: 7}, (_, i) => { const x = new Date(mon); x.setDate(x.getDate()+i); return ymd(x); });
+  const sun = parseD(dates[6]), tdy = ymd(new Date());
+  const books = [...new Set([...S.plans.map(p => p.book.trim()), ...dates.flatMap(d => logsOn(d).map(keyOf))])];
+  const rowOf = b => {
+    const cells = dates.map(d => logsOn(d).filter(l => b == null || keyOf(l) === b).reduce((s, l) => s + valOf(l, m), 0));
+    const pl = dates.map(d => plansOn(d).filter(p => b == null || p.book.trim() === b).reduce((s, p) => s + ((m === 'min' ? p.daily_minutes : p.daily_pages) || 0), 0));
+    const upto = i => dates[i] <= tdy; // 아직 오지 않은 날은 달성률에서 뺌
+    const tot = cells.reduce((a, c) => a + c, 0), nd = cells.filter(c => c > 0).length, plan = pl.reduce((a, c) => a + c, 0);
+    const planSoFar = pl.reduce((a, c, i) => a + (upto(i) ? c : 0), 0), doneP = cells.reduce((a, c, i) => a + (pl[i] > 0 && upto(i) ? c : 0), 0);
+    return { cells, tot, avg: nd ? tot / nd : 0, plan, rate: pct(doneP, planSoFar) };
+  };
+  const td = v => v ? fv(v, m) : '–';
+  const tr = (name, o, cls = '') => `<tr class="${cls}"><td>${esc(name)}</td>${o.cells.map((c, i) => `<td${dates[i]===tdy?' style="outline:2px solid var(--gold);outline-offset:-2px"':''}>${td(c)}</td>`).join('')}<td class="sx">${td(o.tot)}</td><td class="sx">${o.avg ? fv(o.avg, m) : '–'}</td><td class="sx">${o.plan ? fv(o.plan, m) : '–'}</td><td class="sx">${o.rate == null ? '–' : o.rate + '%'}</td></tr>`;
+  const all = rowOf(null), nd = all.cells.filter(c => c > 0).length;
+  /* month */
+  const [cy, cm] = S.month, last = new Date(cy, cm+1, 0).getDate();
+  const mds = Array.from({length: last}, (_, i) => ymd(new Date(cy, cm, i+1)));
+  const mins = mds.map(d => logsOn(d).reduce((s, l) => s + (l.minutes_spent || 0), 0)), pgs = mds.map(d => logsOn(d).reduce((s, l) => s + pagesOf(l), 0));
+  const studied = mds.filter(d => logsOn(d).length).length, tm = mins.reduce((a, b) => a + b, 0), tp = pgs.reduce((a, b) => a + b, 0);
+  const now = new Date(), elapsed = (cy === now.getFullYear() && cm === now.getMonth()) ? now.getDate() : (new Date(cy, cm, 1) > now ? 0 : last), weeks = elapsed / 7;
+  const mx = Math.max(30, ...mins);
+
+  el.innerHTML = `
+  <div class="two">
+    <div class="box">
+      <h2>공부 계획 세우기</h2>
+      <p class="muted">교재마다 하루 목표와 요일을 정해 두면 기록과 비교해서 달성률을 보여 드려요. 아이와 같이 정하면 더 좋아요.</p>
+      <form id="planForm">
+        <label class="lb" for="plBook">교재</label><input id="plBook" maxlength="60" list="bookList2" required placeholder="예: 연산 교재">
+        <datalist id="bookList2">${[...new Set(S.logs.map(keyOf))].slice(-12).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+        <div class="row" style="gap:12px;flex-wrap:nowrap">
+          <div style="flex:1"><label class="lb" for="plMin">하루 목표 시간(분)</label><input id="plMin" type="number" min="0" max="1440" inputmode="numeric" placeholder="20"></div>
+          <div style="flex:1"><label class="lb" for="plPg">하루 목표 쪽수</label><input id="plPg" type="number" min="0" max="500" inputmode="numeric" placeholder="4"></div>
+        </div>
+        <span class="lb">공부하는 요일</span>
+        <div class="row" id="plDays">${DOW.map((d, i) => `<label class="chip" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" value="${i}"${i<5?' checked':''} style="width:auto;min-height:0">${d}</label>`).join('')}</div>
+        <button class="sbtn pri" type="submit" style="margin-top:12px">계획에 넣기</button>
+      </form>
+      <h3>지금 계획</h3>
+      <ul class="list">${S.plans.length ? S.plans.map(p => `<li class="row sp"><div><strong>${esc(p.book)}</strong><div class="muted">${[p.daily_minutes ? p.daily_minutes + '분' : '', p.daily_pages ? p.daily_pages + '쪽' : ''].filter(Boolean).join(' · ') || '목표 없음'} · ${(p.weekdays||[]).length === 7 ? '매일' : (p.weekdays||[]).map(d => DOW[d]).join('·')}</div></div><button class="sbtn" data-act="pldel" data-id="${esc(p.id)}">빼기</button></li>`).join('') : '<li class="muted">아직 계획이 없어요. 교재 하나부터 작게 시작해 보세요.</li>'}</ul>
+    </div>
+    <div class="box">
+      <h2>${dd.getMonth()+1}월 ${dd.getDate()}일(${DOW[dowOf(ds)]}) 계획과 한 것</h2>
+      <ul class="list">${on.length ? on.map(p => { const dm = sumB(p.book, 'min'), dp = sumB(p.book, 'pg'); const ps = [pct(dm, p.daily_minutes), pct(dp, p.daily_pages)].filter(x => x != null); const r = ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : (dm || dp ? 100 : 0);
+        return `<li><div class="row sp"><strong>${esc(p.book)}</strong><span class="muted">계획 ${[p.daily_minutes ? p.daily_minutes + '분' : '', p.daily_pages ? p.daily_pages + '쪽' : ''].filter(Boolean).join(' · ') || '-'} / 한 것 ${fm(dm)} · ${dp}쪽</span></div>${barH('달성', r)}${r > 100 ? `<span class="muted">계획보다 ${r-100}% 더 했어요</span>` : ''}</li>`; }).join('') : '<li class="muted">이날은 계획이 없어요. 쉬는 날도 계획의 일부예요.</li>'}</ul>
+      <p class="muted" style="margin-top:8px">달성률은 아이를 재는 숫자가 아니라 계획이 아이에게 맞는지 비춰 보는 거울이에요. 계속 낮으면 계획을 줄여 보세요. 날짜는 '기록 달력'에서 바꿀 수 있어요.</p>
+    </div>
+  </div>
+  <div class="box">
+    <div class="row sp"><h2>주간 통계 · ${mon.getFullYear()}년 ${mon.getMonth()+1}.${mon.getDate()} ~ ${sun.getMonth()+1}.${sun.getDate()}</h2>
+      <div class="row"><button class="sbtn" data-act="wprev">이전 주</button><button class="sbtn" data-act="wnow">이번 주</button><button class="sbtn" data-act="wnext">다음 주</button></div></div>
+    <div class="row" style="margin-top:8px"><button class="chip" data-act="metric" data-m="min" aria-pressed="${m==='min'}">공부 시간</button><button class="chip" data-act="metric" data-m="pg" aria-pressed="${m==='pg'}">분량(쪽)</button></div>
+    <div class="sum4">${[[fv(all.tot, m), '주간 합계'], [all.avg ? fv(all.avg, m) : '–', '공부한 날 일평균'], [nd + '일', '공부한 날'], [all.rate == null ? '–' : all.rate + '%', '계획 달성률']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>
+    <div class="scroll" style="margin-top:12px"><table class="wk"><thead><tr><th>교재</th>${dates.map((d, i) => `<th>${parseD(d).getMonth()+1}.${parseD(d).getDate()}<br>${DOW[i]}</th>`).join('')}<th>주간 합계</th><th>일평균</th><th>계획</th><th>달성률</th></tr></thead><tbody>${books.map(b => tr(b, rowOf(b))).join('')}${tr('합계', all, 'tot')}</tbody></table></div>
+    <p class="muted" style="margin-top:8px">일평균은 공부한 날로만 나눠요. 달성률은 오늘까지, 계획이 있는 요일에 한 양만 계획과 비교해요. 교재 칸을 비우고 기록하면 과목 이름으로 묶여요.</p>
+  </div>
+  <div class="box">
+    <h2>월간 통계 · ${cy}년 ${cm+1}월</h2>
+    <div class="sum4">${[[fm(tm), `총 공부 시간 · ${tp}쪽`], [studied ? fm(tm / studied) : '–', `일평균 (공부한 ${studied}일)`], [weeks >= 1 ? fm(tm / weeks) : (tm ? fm(tm) : '–'), '주평균 시간'], [weeks >= 1 ? Math.round(tp / weeks) + '쪽' : tp + '쪽', '주평균 분량']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>
+    <div class="mbars" aria-label="날짜별 공부 시간">${mins.map((v, i) => `<div title="${cm+1}월 ${i+1}일 ${fm(v)}"><i style="height:${Math.round(v / mx * 100)}%"></i><span>${(i+1) % 5 === 0 || i === 0 ? i+1 : ''}</span></div>`).join('')}</div>
+    <p class="muted" style="margin-top:6px">달은 '기록 달력'에서 바꾸면 같이 바뀌어요.</p>
+  </div>`;
+  document.getElementById('planForm').onsubmit = async e => {
+    e.preventDefault();
+    const weekdays = [...document.querySelectorAll('#plDays input:checked')].map(x => +x.value);
+    if (!weekdays.length) return toast('요일을 하나 이상 골라 주세요.');
+    const row = { student_id: S.kid, book: document.getElementById('plBook').value.trim(), daily_minutes: +document.getElementById('plMin').value || 0, daily_pages: +document.getElementById('plPg').value || 0, weekdays };
+    if (!row.book) return;
+    const { error } = await sb.from('study_plans').insert(row);
+    if (error) return toast('저장하지 못했어요: ' + error.message);
+    toast('계획에 넣었어요.'); await loadAll();
+  };
+}
+
+/* ---------- 정답률 표기장 ---------- */
+function renderRate() {
+  const el = document.getElementById('t-rate');
+  const b = S.books.find(x => x.id === S.book), us = S.units.filter(u => u.workbook_id === S.book);
+  const T = us.reduce((s, u) => s + u.total, 0), C1 = us.reduce((s, u) => s + u.correct_first, 0), C2 = us.reduce((s, u) => s + (u.correct_retry ?? u.correct_first), 0);
+  const r1 = pct(C1, T), r2 = us.some(u => u.correct_retry != null) ? pct(C2, T) : null;
+  el.innerHTML = `
+  <div class="box">
+    <div class="row sp"><h2>정답률 표기장</h2>
+      <div class="row"><select class="auto" id="bookSel" aria-label="문제집"${S.books.length ? '' : ' disabled'}>${S.books.length ? S.books.map(x => `<option value="${esc(x.id)}"${x.id===S.book?' selected':''}>${esc(x.title)}</option>`).join('') : '<option>문제집 없음</option>'}</select>
+      <form id="bookForm" class="row"><input class="auto" id="bTitle" maxlength="60" placeholder="새 문제집 이름" required style="width:12em"><button class="sbtn" type="submit">문제집 추가</button></form></div></div>
+    <p class="muted" style="margin-top:6px">채점은 대부분 엄마 몫이지요. 소단원 하나를 채점하고 나면 문항 수와 맞은 개수 두 칸만 적어 주세요. 정답률은 아이를 평가하는 점수가 아니라, 어느 단원을 한 번 더 보면 좋을지 알려 주는 지도예요.</p>
+  </div>
+  ${b ? `<div class="two">
+    <div class="box">
+      <h2>${esc(b.title)}</h2>
+      <div class="sum4" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><b>${r1 == null ? '-' : r1 + '%'}</b><span>처음 풀 때</span></div><div><b>${r2 == null ? '-' : r2 + '%'}</b><span>다시 풀고 나서</span></div></div>
+      <p class="muted" style="margin-top:6px">소단원 ${us.length}개 · 문항 ${T}개</p>
+      <form id="unitForm">
+        <label class="lb" for="uName">소단원</label><input id="uName" maxlength="60" required placeholder="예: 1-2 분수의 덧셈">
+        <div class="row" style="gap:12px;flex-wrap:nowrap">
+          <div style="flex:1"><label class="lb" for="uTotal">문항 수</label><input id="uTotal" type="number" min="1" max="500" inputmode="numeric" required></div>
+          <div style="flex:1"><label class="lb" for="uC1">채점해서 맞은 개수</label><input id="uC1" type="number" min="0" inputmode="numeric" required></div>
+        </div>
+        <button class="sbtn pri" type="submit" style="margin-top:12px">소단원 추가</button>
+      </form>
+      <button class="sbtn" data-act="bookdel" style="margin-top:16px">이 문제집 지우기</button>
+    </div>
+    <div class="box">
+      <h2>소단원별 정답률</h2>
+      <p class="muted">아이가 틀린 문제를 다시 풀고 한 번 더 채점한 뒤 '다시 풀어 맞은 수'를 적으면 두 번째 막대가 채워져요.</p>
+      <ul class="list" id="units">${us.length ? us.map(u => { const p1 = pct(u.correct_first, u.total), p2 = u.correct_retry == null ? null : pct(u.correct_retry, u.total); return `<li data-u="${esc(u.id)}">
+        <div class="row sp"><strong>${esc(u.name)}</strong><button class="sbtn" data-act="unitdel" data-id="${esc(u.id)}">지우기</button></div>
+        <div class="nums" style="margin:6px 0">
+          <label>문항 수<input type="number" min="1" max="500" data-f="total" value="${u.total}"></label>
+          <label>맞은 개수<input type="number" min="0" data-f="correct_first" value="${u.correct_first}"></label>
+          <label>다시 풀어 맞은 수<input type="number" min="0" data-f="correct_retry" value="${u.correct_retry ?? ''}" placeholder="아직"></label>
+        </div>${barH('처음', p1)}${barH('다시 풀고', p2)}
+        ${p1 != null && p1 < 70 && (p2 == null || p2 < 70) ? '<span class="hint2">이 단원은 며칠 뒤 한 번 더 보면 좋아요</span>' : ''}</li>`; }).join('') : '<li class="muted">첫 소단원을 추가해 보세요.</li>'}</ul>
+    </div>
+  </div>` : `<div class="box"><p class="muted">'문제집 추가'로 시작해 보세요.</p></div>`}`;
+  document.getElementById('bookSel').onchange = e => { S.book = e.target.value; renderRate(); };
+  document.getElementById('bookForm').onsubmit = async e => {
+    e.preventDefault();
+    const title = document.getElementById('bTitle').value.trim(); if (!title) return;
+    const { data, error } = await sb.from('workbooks').insert({ student_id: S.kid, title }).select('id').single();
+    if (error) return toast('저장하지 못했어요: ' + error.message);
+    S.book = data.id; toast('문제집을 추가했어요.'); await loadAll();
+  };
+  const uf = document.getElementById('unitForm');
+  if (uf) uf.onsubmit = async e => {
+    e.preventDefault();
+    const total = +document.getElementById('uTotal').value, c = +document.getElementById('uC1').value;
+    if (c > total) return toast('맞은 개수가 문항 수보다 많아요.');
+    const { error } = await sb.from('workbook_units').insert({ workbook_id: S.book, student_id: S.kid, name: document.getElementById('uName').value.trim(), total, correct_first: c, sort_order: us.length });
+    if (error) return toast('저장하지 못했어요: ' + error.message);
+    toast('기록했어요.'); await loadAll(); document.getElementById('uName')?.focus();
+  };
+  const ul = document.getElementById('units');
+  if (ul) ul.onchange = async e => {
+    const inp = e.target.closest('input[data-f]'); if (!inp) return;
+    const id = inp.closest('[data-u]').dataset.u, f = inp.dataset.f;
+    const v = inp.value === '' ? (f === 'correct_retry' ? null : undefined) : Math.max(0, +inp.value);
+    if (v === undefined) return;
+    const u = S.units.find(x => x.id === id), next = { ...u, [f]: v };
+    if (next.correct_first > next.total || (next.correct_retry != null && next.correct_retry > next.total)) { toast('맞은 개수가 문항 수보다 많아요.'); inp.value = u[f] ?? ''; return; }
+    const { error } = await sb.from('workbook_units').update({ [f]: v }).eq('id', id);
+    if (error) { toast('저장하지 못했어요: ' + error.message); return; }
+    Object.assign(u, { [f]: v }); renderRate();
+  };
+}
+
+/* ---------- 오답 노트 ---------- */
+async function signedUrl(path) {
+  if (S.urls[path]) return S.urls[path];
+  const { data } = await sb.storage.from(WRONG_BUCKET).createSignedUrl(path, 3600);
+  return (S.urls[path] = data ? data.signedUrl : null);
+}
+const wItem = w => `<li>
+  <div class="row sp"><div><span class="tag">${esc(w.study_date.slice(5).replace('-', '/'))}</span> <strong>${esc(w.location)}</strong> ${w.fixed_at ? '<span class="tag ok">다시 풂</span>' : ''}</div>
+  <div class="row">${w.fixed_at ? '' : `<button class="sbtn" data-act="wfix" data-id="${esc(w.id)}">다시 풀었어요</button>`}<button class="sbtn" data-act="wdel" data-id="${esc(w.id)}">지우기</button></div></div>
+  ${w.conditions ? `<div class="lbl">조건 정리</div><div class="pre">${esc(w.conditions)}</div>` : ''}
+  ${w.solution_plan ? `<div class="lbl">풀이 설계</div><div class="pre">${esc(w.solution_plan)}</div>` : ''}
+  ${(w.image_paths || []).length ? `<div class="pics">${w.image_paths.map(p => `<a data-img="${esc(p)}" href="#" target="_blank" rel="noopener"><img alt="오답 사진" data-img="${esc(p)}"></a>`).join('')}</div>` : ''}</li>`;
+function renderWrong() {
+  const el = document.getElementById('t-wrong');
+  const open = S.wrongs.filter(w => !w.fixed_at), done = S.wrongs.filter(w => w.fixed_at).slice(0, 30);
+  el.innerHTML = `
+  <div class="two">
+    <div class="box">
+      <h2>오답 기록하기</h2>
+      <p class="muted">틀린 문제는 바로 다시 풀기 전에, 조건을 정리하고 풀이를 설계해 보는 게 먼저예요.</p>
+      <form id="wForm">
+        <div class="row" style="gap:12px;flex-wrap:nowrap">
+          <div style="flex:1"><label class="lb" for="wDate">날짜</label><input id="wDate" type="date" value="${S.date}" required></div>
+          <div style="flex:2"><label class="lb" for="wLoc">문제 (교재·쪽·번호)</label><input id="wLoc" maxlength="80" required placeholder="예: 개념서 24쪽 5번"></div>
+        </div>
+        <label class="lb" for="wCond">조건 정리</label><textarea id="wCond" maxlength="1000" placeholder="주어진 것:&#10;구하는 것:"></textarea>
+        <label class="lb" for="wPlan">풀이 설계</label><textarea id="wPlan" maxlength="1000" placeholder="1. 어떤 개념을 쓸까?&#10;2. 어떤 순서로 풀까?"></textarea>
+        <label class="lb" for="wPhotos">문제·풀이 사진 (10장까지, 선택)</label><input id="wPhotos" type="file" accept="image/*" multiple>
+        <p class="muted">아이 얼굴이나 이름표가 나오지 않게 찍어 주세요.</p>
+        <button class="sbtn pri" type="submit" id="wSave" style="margin-top:10px">오답 기록하기</button>
+      </form>
+    </div>
+    <div class="box">
+      <h2>다시 볼 오답 <span class="muted">${open.length}개</span></h2>
+      <ul class="list">${open.length ? open.map(wItem).join('') : '<li class="muted">다시 볼 오답이 없어요.</li>'}</ul>
+      ${done.length ? `<h3>다시 푼 오답</h3><ul class="list">${done.map(wItem).join('')}</ul>` : ''}
+    </div>
+  </div>`;
+  el.querySelectorAll('[data-img]').forEach(async node => {
+    const u = await signedUrl(node.dataset.img); if (!u) return;
+    if (node.tagName === 'IMG') node.src = u; else node.href = u;
+  });
+  document.getElementById('wForm').onsubmit = async e => {
+    e.preventDefault();
+    const btn = document.getElementById('wSave'); btn.disabled = true;
+    const files = [...document.getElementById('wPhotos').files];
+    if (files.length > 10) toast('사진은 10장까지만 올라가요. 앞의 10장만 저장할게요.');
+    const paths = [];
+    try {
+      for (const [i, f] of files.slice(0, 10).entries()) {
+        btn.textContent = `사진 올리는 중... (${i+1}/${Math.min(files.length, 10)})`;
+        const img = await shrinkPhoto(f);
+        const ext = ({ 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' })[img.type] || 'jpg';
+        const path = `${S.kid}/${crypto.randomUUID()}.${ext}`;
+        const { error } = await sb.storage.from(WRONG_BUCKET).upload(path, img, { contentType: img.type || 'image/jpeg', upsert: false });
+        if (error) throw error;
+        paths.push(path);
+      }
+      const { error } = await sb.from('wrong_notes').insert({ student_id: S.kid, study_date: document.getElementById('wDate').value, location: document.getElementById('wLoc').value.trim(),
+        conditions: document.getElementById('wCond').value.trim() || null, solution_plan: document.getElementById('wPlan').value.trim() || null, image_paths: paths });
+      if (error) throw error;
+      toast('오답을 기록했어요. 조건과 설계를 적은 것만으로도 절반은 온 거예요.');
+      await loadAll();
+    } catch (err) {
+      if (paths.length) await sb.storage.from(WRONG_BUCKET).remove(paths);
+      toast('저장하지 못했어요: ' + (err.message || err));
+    }
+    btn.disabled = false; btn.textContent = '오답 기록하기';
+  };
+}
+
+/* ---------- 버튼 ---------- */
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-tab]');
+  if (t) { S.tab = t.dataset.tab; showTab(); return; }
+  const k = e.target.closest('[data-kid]');
+  if (k) { S.kid = k.dataset.kid; S.book = null; renderKids(); await loadAll(); return; }
+  const d = e.target.closest('[data-day]');
+  if (d) { S.date = d.dataset.day; renderCal(); renderPlan(); renderWrong(); document.getElementById('logFormWrap')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, rerender = () => { renderCal(); renderPlan(); };
+  if (a === 'yprev' || a === 'ynext') { S.month = [S.month[0] + (a === 'ynext' ? 1 : -1), S.month[1]]; rerender(); }
+  else if (a === 'mprev' || a === 'mnext') { const x = new Date(S.month[0], S.month[1] + (a === 'mnext' ? 1 : -1), 1); S.month = [x.getFullYear(), x.getMonth()]; rerender(); }
+  else if (a === 'mnow') { const x = new Date(); S.month = [x.getFullYear(), x.getMonth()]; rerender(); }
+  else if (a === 'wprev' || a === 'wnext') { const m = S.wk ? parseD(S.wk) : (() => { const t = new Date(); t.setDate(t.getDate() - (t.getDay()+6)%7); return t; })(); m.setDate(m.getDate() + (a === 'wnext' ? 7 : -7)); S.wk = ymd(m); renderPlan(); }
+  else if (a === 'wnow') { S.wk = null; renderPlan(); }
+  else if (a === 'metric') { S.metric = b.dataset.m; renderPlan(); }
+  else if (a === 'pldel') { const { error } = await sb.from('study_plans').delete().eq('id', b.dataset.id); if (error) return toast('지우지 못했어요.'); toast('계획에서 뺐어요.'); await loadAll(); }
+  else if (a === 'unitdel') { const { error } = await sb.from('workbook_units').delete().eq('id', b.dataset.id); if (error) return toast('지우지 못했어요.'); await loadAll(); }
+  else if (a === 'bookdel') {
+    if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = '한 번 더 누르면 지워져요'; setTimeout(() => { b.dataset.ok = ''; b.textContent = '이 문제집 지우기'; }, 4000); return; }
+    const { error } = await sb.from('workbooks').delete().eq('id', S.book); if (error) return toast('지우지 못했어요.'); S.book = null; toast('지웠어요.'); await loadAll();
+  }
+  else if (a === 'wfix') { const { error } = await sb.from('wrong_notes').update({ fixed_at: new Date().toISOString() }).eq('id', b.dataset.id); if (error) return toast('저장하지 못했어요.'); toast('잘했어요. 다시 볼 오답이 하나 줄었어요.'); await loadAll(); }
+  else if (a === 'wdel') {
+    if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = '한 번 더 누르면 지워져요'; setTimeout(() => { b.dataset.ok = ''; b.textContent = '지우기'; }, 4000); return; }
+    const w = S.wrongs.find(x => x.id === b.dataset.id);
+    const { error } = await sb.from('wrong_notes').delete().eq('id', b.dataset.id); if (error) return toast('지우지 못했어요.');
+    if (w?.image_paths?.length) await sb.storage.from(WRONG_BUCKET).remove(w.image_paths);
+    await loadAll();
+  }
+});
+
+document.getElementById('logoutBtn').addEventListener('click', async () => { await sb.auth.signOut(); location.href = 'login.html'; });
+init();
+}
+</script>
+<script src="pwa.js"></script>
+</body>
+</html>

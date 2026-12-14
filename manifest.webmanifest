@@ -1,0 +1,21 @@
+{
+  "name": "ARK STUDY LAB 집수학 기록장",
+  "short_name": "ARK 기록장",
+  "description": "집에서 공부하는 아이와 학부모를 위한 아크 스터디 랩 기록장: 기록 달력, 계획·통계, 정답률 표기장, 오답 노트, 인증방",
+  "lang": "ko",
+  "start_url": "tracker.html?source=app",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f6f2",
+  "theme_color": "#0b1631",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "기록 달력", "url": "tracker.html#cal" },
+    { "name": "오답 노트", "url": "tracker.html#wrong" },
+    { "name": "학습 인증방", "url": "team.html" }
+  ]
+}

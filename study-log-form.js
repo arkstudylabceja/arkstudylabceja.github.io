@@ -12,6 +12,37 @@
 const STUDY_LOG_BUCKET = 'study-log-images';
 const STUDY_SUBJECTS = ['수학', '영어', '국어', '과학', '사회', '한국사'];
 
+// 교재·쪽수 (선택 칸). "12-18", "12~18", "12 18", "12" 모두 받음
+function parsePageRange(text) {
+  const nums = String(text || '').match(/\d+/g) || [];
+  if (!nums.length) return { page_from: null, page_to: null };
+  const a = parseInt(nums[0], 10), b = nums[1] != null ? parseInt(nums[1], 10) : a;
+  return { page_from: Math.min(a, b), page_to: Math.max(a, b) };
+}
+function pageRangeText(log) {
+  if (log.page_from == null) return '';
+  return log.page_to != null && log.page_to !== log.page_from ? `${log.page_from}-${log.page_to}` : String(log.page_from);
+}
+// 빈 칸은 보내지 않음 (DB에 칸이 아직 없을 때도 기존 기록 저장이 깨지지 않게)
+function bookPagePayload(book, pagesText, forUpdate) {
+  const out = {};
+  const pr = parsePageRange(pagesText);
+  if (book || forUpdate) out.book = book || null;
+  if (pr.page_from != null || forUpdate) { out.page_from = pr.page_from; out.page_to = pr.page_to; }
+  return out;
+}
+const BOOK_PAGE_FIELDS = `
+      <div class="form-row">
+        <div class="form-group">
+          <label>교재 (선택)</label>
+          <input type="text" data-f="book" maxlength="60" placeholder="예: 연산 교재, 개념서">
+        </div>
+        <div class="form-group">
+          <label>쪽수 (선택)</label>
+          <input type="text" data-f="pages" inputmode="numeric" maxlength="20" placeholder="예: 12-18">
+        </div>
+      </div>`;
+
 function mountStudyLogForm(root, opts) {
   const submitLabel = opts.submitLabel || '기록 남기기';
   const contentHint = opts.contentHint || '교재 이름, 단원, 문제 번호를 적어 주면 선생님이 더 자세히 봐 줄 수 있어요.';
@@ -40,6 +71,7 @@ function mountStudyLogForm(root, opts) {
         <textarea data-f="content" required placeholder="예: 쎈 수학 3단원 일차방정식 210~230번, 틀린 문제 다시 풀기"></textarea>
         <div class="hint">${contentHint}</div>
       </div>
+${BOOK_PAGE_FIELDS}
       <div class="form-group">
         <label>공부 시간(분)<span class="req">*</span></label>
         <input type="number" data-f="minutes" min="1" max="1440" step="1" required inputmode="numeric" placeholder="예: 60">
@@ -141,6 +173,7 @@ function mountStudyLogForm(root, opts) {
     const minutesRaw = $('minutes').value;
     const minutes_spent = minutesRaw ? parseInt(minutesRaw, 10) : null;
     const originals = selectedPhotos.map(p => p.file);
+    const bookPage = bookPagePayload($('book').value.trim(), $('pages').value, false);
 
     if (!studentId) {
       resetBtn();
@@ -217,6 +250,7 @@ function mountStudyLogForm(root, opts) {
       subject,
       content,
       minutes_spent,
+      ...bookPage,
       image_path: uploadedPaths[0] || null
     }).select('id').single();
 
@@ -324,6 +358,7 @@ function mountStudyLogEditForm(root, log, opts) {
         <label>공부한 내용<span class="req">*</span></label>
         <textarea data-f="content" required></textarea>
       </div>
+${BOOK_PAGE_FIELDS}
       <div class="form-group">
         <label>공부 시간(분)<span class="req">*</span></label>
         <input type="number" data-f="minutes" min="1" max="1440" step="1" required inputmode="numeric">
@@ -357,6 +392,8 @@ function mountStudyLogEditForm(root, log, opts) {
   $('subjectOther').value = knownSubject ? '' : (log.subject || '');
   $('content').value = log.content || '';
   $('minutes').value = log.minutes_spent || '';
+  $('book').value = log.book || '';
+  $('pages').value = pageRangeText(log);
 
   function updateSubjectOther() {
     const other = $('subjectOther');
@@ -459,7 +496,7 @@ function mountStudyLogEditForm(root, log, opts) {
 
     // 2) 글 고치기 (고칠 수 없는 기록이면 0건이 돌아오므로 확인)
     const { data: updated, error: updateError } = await sb.from('study_logs')
-      .update({ study_date, subject, content, minutes_spent, image_path: finalPaths[0] || null })
+      .update({ study_date, subject, content, minutes_spent, ...bookPagePayload($('book').value.trim(), $('pages').value, 'book' in log), image_path: finalPaths[0] || null })
       .eq('id', log.id)
       .select('id');
     if (updateError || !updated || updated.length === 0) {
