@@ -4,7 +4,12 @@
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  if (standalone) return;
+  if (standalone) {
+    // 앱으로 열면 홈페이지 첫 화면 대신 바로 기록장으로
+    const page = location.pathname.split('/').pop();
+    if (page === '' || page === 'index.html') location.replace('tracker.html');
+    return;
+  }
   let deferred = null;
   function button(label, onClick) {
     if (document.getElementById('arkInstall')) return;

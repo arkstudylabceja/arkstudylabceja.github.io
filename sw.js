@@ -1,7 +1,7 @@
 // ARK STUDY LAB 앱(홈 화면에 추가) 서비스 워커
 // - 같은 사이트의 화면·스타일·스크립트만 다룬다. Supabase(로그인·기록) 요청은 절대 저장하지 않는다.
 // - 화면은 항상 인터넷에서 새로 받고(network-first), 끊겼을 때만 마지막으로 받은 화면을 보여 준다.
-const CACHE = 'ark-app-v1';
+const CACHE = 'ark-app-v2';
 const SHELL = ['app-style.css', 'supabase-client.js', 'study-feedback.js', 'study-log-form.js', 'pwa.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'offline.html'];
 
