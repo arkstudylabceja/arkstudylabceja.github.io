@@ -130,7 +130,7 @@ async function init() {
   if (profile.account_status === 'suspended') { await sb.auth.signOut(); location.href = 'login.html?suspended=1'; return; }
   S.me = profile;
   document.getElementById('userName').textContent = profile.name + '님';
-  document.getElementById('homeLink').href = profile.role === 'student' ? 'student.html' : 'parent.html';
+  document.getElementById('homeLink').href = profile.role === 'student' ? 'student.html' : profile.role === 'admin' ? 'admin.html' : 'parent.html';
 
   if (profile.role === 'student') {
     if (!profile.guardian_consent_at) {
@@ -141,6 +141,10 @@ async function init() {
   } else {
     const { data: children } = await sb.rpc('get_my_children_consent');
     S.kids = (children || []).filter(c => c.guardian_consent_at).map(c => ({ id: c.child_id, name: c.child_name }));
+    if (!S.kids.length && profile.role === 'admin') {
+      app.innerHTML = `<div class="box locked-box"><div class="icon">🗂️</div><h2>관리자 계정이에요</h2><p>기록장은 학생·학부모 계정으로 로그인하면 열려요. 시험해 보시려면 학부모 계정으로 자녀를 만들고 승인해 주세요.</p><a class="btn" href="admin.html" style="display:inline-block;width:auto;padding:10px 20px;margin-top:12px;">관리자 화면으로</a></div>`;
+      return;
+    }
     if (!S.kids.length) {
       app.innerHTML = `<div class="box locked-box"><div class="icon">👪</div><h2>승인된 자녀 계정이 없어요</h2><p>학부모 강의실에서 자녀 계정을 만들고 승인하면 여기서 함께 기록할 수 있어요.</p><a class="btn" href="parent.html" style="display:inline-block;width:auto;padding:10px 20px;margin-top:12px;">학부모 강의실로</a></div>`;
       return;

@@ -66,7 +66,7 @@ async function init() {
   }
 
   if (profile.role !== 'parent') {
-    window.location.href = 'student.html';
+    window.location.href = profile.role === 'admin' ? 'admin.html' : 'student.html';
     return;
   }
 
