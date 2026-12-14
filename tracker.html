@@ -124,7 +124,7 @@ const S = { me: null, kids: [], kid: null, tab: 'cal', date: ymd(new Date()), mo
 /* ---------- 시작 ---------- */
 async function init() {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) { location.href = 'login.html'; return; }
+  if (!session) { location.href = 'login.html?next=tracker.html'; return; }
   const { data: profile } = await sb.from('profiles').select('*').eq('id', session.user.id).single();
   if (!profile) { app.innerHTML = '<p class="empty-note">프로필을 불러오지 못했어요.</p>'; return; }
   if (profile.account_status === 'suspended') { await sb.auth.signOut(); location.href = 'login.html?suspended=1'; return; }
@@ -530,7 +530,7 @@ document.addEventListener('click', async e => {
   }
 });
 
-document.getElementById('logoutBtn').addEventListener('click', async () => { await sb.auth.signOut(); location.href = 'login.html'; });
+document.getElementById('logoutBtn').addEventListener('click', async () => { await sb.auth.signOut(); location.href = 'login.html?next=tracker.html'; });
 init();
 }
 </script>
