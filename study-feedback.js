@@ -63,8 +63,25 @@ function feedbackEscape(str) {
   return div.innerHTML;
 }
 
+// ---------------------------------------------------------------------------
+// 쎄하쌤 기록 코멘트는 유료 가정만 (028 SQL). 무료면 DB가 코멘트를 돌려주지 않음.
+// ---------------------------------------------------------------------------
+let COMMENT_LOCKED = false;
+async function loadCommentAccess() {
+  const { data, error } = await sb.rpc('my_comment_access');
+  if (error) { COMMENT_LOCKED = false; return null; }   // 아직 028이 없으면 예전처럼
+  const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);   // 한국 날짜
+  COMMENT_LOCKED = !data || data < today;
+  return data;
+}
+function commentLockedBanner() {
+  if (!COMMENT_LOCKED) return '';
+  return `<div class="check-box pending" style="margin-bottom:12px;">💬 쎄하쌤 기록 코멘트는 유료 회원 가정에 보내 드려요. 기록은 지금처럼 자유롭게 남기실 수 있어요.</div>`;
+}
+
 // 학부모 화면용: 보낸 피드백 보여주기
 function renderPublishedFeedback(log) {
+  if (COMMENT_LOCKED) return '';
   const fb = feedbackOf(log);
   if (!fb || fb.status !== 'published' || !fb.body) return '';
   const date = fb.published_at ? new Date(fb.published_at).toLocaleDateString('ko-KR') : '';
@@ -175,6 +192,7 @@ function checkOf(log) {
 
 // 학생·학부모 화면: 숙제 검사 결과
 function renderCheckResult(log) {
+  if (COMMENT_LOCKED) return '';
   if (!Object.prototype.hasOwnProperty.call(log || {}, 'study_log_checks')) return '';
   const c = checkOf(log);
   if (!c) {
