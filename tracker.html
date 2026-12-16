@@ -296,6 +296,23 @@ async function openLogEdit(id) {
     onSaved: async () => { toast('고쳤어요.'); await loadAll(); },
     onCancel: () => renderCal()
   });
+  // 잘못 넣었거나 두 번 들어간 기록을 지우는 버튼 (두 번 눌러야 지워짐)
+  const cancel = li.querySelector('[data-f="cancel"]');
+  if (cancel) {
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'btn btn-secondary'; del.textContent = '이 기록 지우기';
+    del.style.cssText = 'width:auto;padding:12px 24px;margin-left:auto;color:var(--red);border-color:var(--red)';
+    del.addEventListener('click', async () => {
+      if (del.dataset.ok !== '1') { del.dataset.ok = '1'; del.textContent = '한 번 더 누르면 지워져요'; setTimeout(() => { if (del.isConnected) { del.dataset.ok = ''; del.textContent = '이 기록 지우기'; } }, 4000); return; }
+      del.disabled = true; del.textContent = '지우는 중...';
+      const { data: gone, error: delErr } = await sb.from('study_logs').delete().eq('id', id).select('id');
+      if (delErr || !gone || !gone.length) { del.disabled = false; del.dataset.ok = ''; del.textContent = '이 기록 지우기'; return toast('지우지 못했어요' + (delErr ? ': ' + delErr.message : '. 내가 올린 기록만 지울 수 있어요.')); }
+      if (log.imagePaths.length) await sb.storage.from(STUDY_LOG_BUCKET).remove(log.imagePaths);
+      toast('기록을 지웠어요.'); await loadAll();
+    });
+    cancel.insertAdjacentElement('afterend', del);
+    cancel.parentElement.style.width = '100%';
+  }
 }
 const isMath = l => (l.subject || '').trim() === '수학';
 const subjOK = l => S.subj === 'all' || (S.subj === 'math') === isMath(l);
@@ -358,7 +375,7 @@ function renderCal() {
       <h2>${dd.getFullYear()}년 ${dd.getMonth()+1}월 ${dd.getDate()}일(${DOW[dowOf(S.date)]}) 기록</h2>
       ${dayPlans.length ? `<div class="row" style="margin:6px 0"><span class="muted">이날 계획:</span>${dayPlans.map(p => { const done = dayLogs.some(l => keyOf(l) === p.book.trim()); return `<span class="tag${done?' ok':''}">${esc(p.book)}${done?' · 했어요':''}</span>`; }).join('')}</div>` : ''}
       ${dayLogs.length ? [['수학', dayLogs.filter(isMath), ''], ['다른 과목', dayLogs.filter(l => !isMath(l)), 'o']].filter(g => g[1].length).map(([h, ls, c]) => `<h3 class="subj-h ${c}">${c ? '📚' : '🧮'} ${h} · ${fm(ls.reduce((s, l) => s + (l.minutes_spent || 0), 0))}</h3><ul class="list">${ls.map(l => `<li data-log="${esc(l.id)}"><div class="row sp"><strong>${esc(labelOf(l))}</strong><span class="muted">${esc(pageTxt(l))}${l.minutes_spent ? ' · ' + fm(l.minutes_spent) : ''}${canEdit(l) ? ` <button class="sbtn" data-act="logedit" data-id="${esc(l.id)}" style="min-height:32px;padding:3px 10px;margin-left:6px">고치기</button>` : ''}</span></div><div class="pre muted">${esc(l.content)}</div></li>`).join('')}</ul>`).join('') : '<ul class="list"><li class="muted">이날 기록이 없어요.</li></ul>'}
-      <p class="muted" style="margin-top:8px">${S.me.role === 'student' ? '내가 올린 기록은 \'고치기\'로 바로 고칠 수 있어요.' : '학부모님이 올린 기록은 \'고치기\'로 바로 고칠 수 있어요. 아이가 올린 기록은 아이 계정에서 고쳐요.'} 사진은 ${S.me.role === 'student' ? '<a href="portfolio.html" style="text-decoration:underline">내 개인 자료실</a>' : '<a href="parent.html" style="text-decoration:underline">학부모 강의실</a>'}에서 크게 볼 수 있어요.</p>
+      <p class="muted" style="margin-top:8px">${S.me.role === 'student' ? '내가 올린 기록은 \'고치기\'로 바로 고치거나 지울 수 있어요.' : '학부모님이 올린 기록은 \'고치기\'로 바로 고치거나 지울 수 있어요. 아이가 올린 기록은 아이 계정에서 고치거나 지워요.'} 사진은 ${S.me.role === 'student' ? '<a href="portfolio.html" style="text-decoration:underline">내 개인 자료실</a>' : '<a href="parent.html" style="text-decoration:underline">학부모 강의실</a>'}에서 크게 볼 수 있어요.</p>
     </div>
     <div class="box">
       <h2>이날 기록 올리기</h2>
