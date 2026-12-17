@@ -359,7 +359,9 @@ function bindCoachEditors(container, onChecked) {
       const originalText = saveBtn.textContent;
       saveBtn.textContent = '저장 중...';
       const row = { log_id: logId, status, note, checked_by: myAdminId, checked_at: new Date().toISOString() };
-      const { error } = await sb.from('study_log_checks').upsert(row, { onConflict: 'log_id' });
+      // 030 이후 메모 칸은 읽기 권한이 없어 upsert가 막힘 → 고치기(update) 먼저, 없으면 새로 넣기
+      let { error, count } = await sb.from('study_log_checks').update({ status, note, checked_by: myAdminId, checked_at: row.checked_at }, { count: 'exact' }).eq('log_id', logId);
+      if (!error && !count) ({ error } = await sb.from('study_log_checks').insert(row));
       saveBtn.disabled = false;
       if (error) { saveBtn.textContent = originalText; alert('저장하지 못했습니다: ' + error.message); return; }
       saveBtn.textContent = '검사 수정';
