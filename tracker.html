@@ -47,6 +47,9 @@
 .cal .ln.m::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--navy);margin-right:3px;vertical-align:1px}
 .cal .ln.o{color:#2f7d5b}
 .cal .ln.o::before{content:'';display:inline-block;width:7px;height:7px;border-radius:2px;background:#2f9a6b;margin-right:3px;vertical-align:1px}
+.cal .mm{font-size:11.5px;color:#8a6d10;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.memo{background:#fffdf4;border:1.5px solid #eadb9c;border-radius:10px;padding:8px 10px;margin-top:6px}
+.memo .who{font-size:12px;font-weight:800;color:#8a6d10}
 .subj-h{font-size:14px;margin:12px 0 4px;color:var(--navy-deep)}
 .subj-h.o{color:#2f7d5b}
 .tag.o{background:#e6f4ec;color:#2f7d5b}
@@ -155,7 +158,7 @@ table.rp{border-collapse:collapse;width:100%;font-size:13.5px}
 @media(max-width:760px){.memo-grid{grid-template-columns:1fr}}
 @media screen and (max-width:560px){.rp .bc{display:none}.rp th,.rp td{padding:5px 4px;font-size:12.5px;word-break:keep-all}}
 @media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}.sum4{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:560px){.cal{gap:3px}.cal button{min-height:54px;align-items:center;padding:3px}.cal .ln,.cal .w{display:none}.cal .dot{display:block}.nums{gap:6px}.nums label{font-size:11.5px}}
+@media(max-width:560px){.cal{gap:3px}.cal button{min-height:54px;align-items:center;padding:3px}.cal .ln,.cal .w,.cal .mm{display:none}.cal .dot{display:block}.nums{gap:6px}.nums label{font-size:11.5px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
@@ -194,7 +197,7 @@ const DEMO = new URLSearchParams(location.search).has('demo');
 const TABS = [['cal','기록 달력'],['plan','계획·통계'],['rate','정답률 표기장'],['wrong','오답 노트'],['report','월간 리포트']];
 
 const S = { me: null, kids: [], kid: null, tab: 'cal', date: ymd(new Date()), month: [new Date().getFullYear(), new Date().getMonth()],
-  wk: null, metric: 'min', subj: 'all', formSubj: 'math', logs: [], plans: [], books: [], units: [], wrongs: [], book: null, urls: {} };
+  wk: null, metric: 'min', subj: 'all', formSubj: 'math', logs: [], plans: [], books: [], units: [], wrongs: [], memos: [], book: null, urls: {} };
 
 /* ---------- 시작 ---------- */
 async function init() {
@@ -271,12 +274,15 @@ async function loadAll() {
     sb.from('workbook_units').select('*').eq('student_id', kid).order('sort_order').order('created_at'),
     sb.from('wrong_notes').select('*').eq('student_id', kid).order('study_date', { ascending: false }).order('created_at', { ascending: false }).limit(500)
   ]);
+  // 이날 메모 (031 SQL). 표가 아직 없어도 기록장은 열리게 따로 불러옴
+  const memos = await sb.from('study_day_memos').select('id, student_id, memo_date, author_id, body, updated_at').eq('student_id', kid).gte('memo_date', ymd(since)).order('created_at').limit(2000);
+  S.memoReady = !memos.error;
   const err = [logs, plans, books, units, wrongs].find(r => r.error);
   if (err) {
     app.insertAdjacentHTML('afterbegin', `<div class="msg show error">기록장을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요. (${esc(err.error.message)})</div>`);
   }
   if (kid !== S.kid) return;
-  S.logs = logs.data || []; S.plans = plans.data || []; S.books = books.data || []; S.units = units.data || []; S.wrongs = wrongs.data || [];
+  S.logs = logs.data || []; S.plans = plans.data || []; S.books = books.data || []; S.units = units.data || []; S.wrongs = wrongs.data || []; S.memos = memos.data || [];
   if (!S.books.find(b => b.id === S.book)) S.book = S.books[0]?.id || null;
   renderAll();
 }
@@ -339,7 +345,7 @@ function renderCal() {
   for (let i = 0; i < first.getDay(); i++) cells.push('<div></div>');
   let cnt = 0, tm = 0, tmM = 0;
   for (let d = 1; d <= last; d++) {
-    const k = ymd(new Date(cy, cm, d)), ls = logsOn(k).filter(subjOK), w = unfixed.has(k);
+    const k = ymd(new Date(cy, cm, d)), ls = logsOn(k).filter(subjOK), w = unfixed.has(k), hasMemo = S.memos.some(x => x.memo_date === k);
     if (ls.length) cnt++;
     tm += ls.reduce((s, l) => s + (l.minutes_spent || 0), 0);
     tmM += ls.filter(isMath).reduce((s, l) => s + (l.minutes_spent || 0), 0);
@@ -347,7 +353,7 @@ function renderCal() {
     const oSubj = [...new Set(ols.map(l => (l.subject || '기타').trim()))];
     const lines = mls.slice(0, 2).map(l => `<span class="ln m">${esc(labelOf(l))}${l.page_from != null ? ' ' + esc(pageTxt(l)) : ''}</span>`).join('') + (mls.length > 2 ? `<span class="ln muted">수학 외 ${mls.length-2}개</span>` : '')
       + (oSubj.length ? `<span class="ln o">${esc(oSubj.join('·'))}</span>` : '');
-    cells.push(`<button data-day="${k}" class="${ls.length?'on':''}${k===tdy?' td':''}${k===S.date?' sel':''}" aria-label="${cy}년 ${cm+1}월 ${d}일${ls.length ? `, 기록 ${ls.length}개` : ', 기록 없음'}${w ? ', 다시 볼 오답 있음' : ''}"><span class="n">${d}</span>${lines}${w ? '<span class="w">다시 볼 오답</span>' : ''}${ls.length ? `<span class="dot">${mls.length ? '●' : ''}${ols.length ? '<span class="o">■</span>' : ''}</span>` : ''}</button>`);
+    cells.push(`<button data-day="${k}" class="${ls.length?'on':''}${k===tdy?' td':''}${k===S.date?' sel':''}" aria-label="${cy}년 ${cm+1}월 ${d}일${ls.length ? `, 기록 ${ls.length}개` : ', 기록 없음'}${w ? ', 다시 볼 오답 있음' : ''}${hasMemo ? ', 메모 있음' : ''}"><span class="n">${d}</span>${lines}${w ? '<span class="w">다시 볼 오답</span>' : ''}${hasMemo ? '<span class="mm">📝 메모</span>' : ''}${ls.length || hasMemo ? `<span class="dot">${mls.length ? '●' : ''}${ols.length ? '<span class="o">■</span>' : ''}${hasMemo ? '📝' : ''}</span>` : ''}</button>`);
   }
   const y0 = Math.min(2025, cy), y1 = Math.max(new Date().getFullYear() + 3, cy);
   const dd = parseD(S.date), dayLogs = logsOn(S.date).filter(subjOK), dayPlans = plansOn(S.date);
@@ -375,6 +381,7 @@ function renderCal() {
       <h2>${dd.getFullYear()}년 ${dd.getMonth()+1}월 ${dd.getDate()}일(${DOW[dowOf(S.date)]}) 기록</h2>
       ${dayPlans.length ? `<div class="row" style="margin:6px 0"><span class="muted">이날 계획:</span>${dayPlans.map(p => { const done = dayLogs.some(l => keyOf(l) === p.book.trim()); return `<span class="tag${done?' ok':''}">${esc(p.book)}${done?' · 했어요':''}</span>`; }).join('')}</div>` : ''}
       ${dayLogs.length ? [['수학', dayLogs.filter(isMath), ''], ['다른 과목', dayLogs.filter(l => !isMath(l)), 'o']].filter(g => g[1].length).map(([h, ls, c]) => `<h3 class="subj-h ${c}">${c ? '📚' : '🧮'} ${h} · ${fm(ls.reduce((s, l) => s + (l.minutes_spent || 0), 0))}</h3><ul class="list">${ls.map(l => `<li data-log="${esc(l.id)}"><div class="row sp"><strong>${esc(labelOf(l))}</strong><span class="muted">${esc(pageTxt(l))}${l.minutes_spent ? ' · ' + fm(l.minutes_spent) : ''}${canEdit(l) ? ` <button class="sbtn" data-act="logedit" data-id="${esc(l.id)}" style="min-height:32px;padding:3px 10px;margin-left:6px">고치기</button>` : ''}</span></div><div class="pre muted">${esc(l.content)}</div></li>`).join('')}</ul>`).join('') : '<ul class="list"><li class="muted">이날 기록이 없어요.</li></ul>'}
+      ${memoBox()}
       <p class="muted" style="margin-top:8px">${S.me.role === 'student' ? '내가 올린 기록은 \'고치기\'로 바로 고치거나 지울 수 있어요.' : '학부모님이 올린 기록은 \'고치기\'로 바로 고치거나 지울 수 있어요. 아이가 올린 기록은 아이 계정에서 고치거나 지워요.'} 사진은 ${S.me.role === 'student' ? '<a href="portfolio.html" style="text-decoration:underline">내 개인 자료실</a>' : '<a href="parent.html" style="text-decoration:underline">학부모 강의실</a>'}에서 크게 볼 수 있어요.</p>
     </div>
     <div class="box">
@@ -443,6 +450,32 @@ function setupSubjectSeg() {
   seg.addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { apply(b.dataset.v); if (b.dataset.v === 'other') sel.focus(); } });
   apply(S.subj === 'other' ? 'other' : S.subj === 'math' ? 'math' : S.formSubj);
 }
+
+/* ---------- 이날 메모 ---------- */
+const memoWho = m => m.author_id === S.me.id ? '나' : m.author_id === S.kid ? '아이' : '학부모님';
+function memoBox() {
+  if (!S.memoReady) return '';
+  const day = S.memos.filter(m => m.memo_date === S.date), mine = day.find(m => m.author_id === S.me.id), others = day.filter(m => m !== mine);
+  return `<h3 class="subj-h" style="margin-top:14px">📝 이날 메모</h3>
+    ${others.map(m => `<div class="memo"><div class="who">${memoWho(m)}의 메모</div><div class="pre">${esc(m.body)}</div></div>`).join('')}
+    <form id="memoForm" style="margin-top:6px">
+      <label class="lb" for="memoText">${mine ? '내 메모 (고치면 바로 바뀌어요)' : '내 메모 남기기'}</label>
+      <textarea id="memoText" maxlength="1000" placeholder="${S.me.role === 'student' ? '예: 오늘은 분수 곱셈이 헷갈렸어요. 내일 다시 물어볼래요.' : '예: 오늘은 컨디션이 안 좋아서 짧게 했어요. 스스로 채점까지 한 날!'}">${esc(mine ? mine.body : '')}</textarea>
+      <div class="row" style="margin-top:6px"><button class="sbtn pri" type="submit">${mine ? '메모 고치기' : '메모 저장'}</button>${mine ? `<button class="sbtn" type="button" data-act="memodel" data-id="${esc(mine.id)}">메모 지우기</button>` : ''}</div>
+    </form>`;
+}
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'memoForm') return;
+  e.preventDefault();
+  const body = document.getElementById('memoText').value.trim();
+  const mine = S.memos.find(m => m.memo_date === S.date && m.author_id === S.me.id);
+  if (!body) return toast(mine ? "메모를 지우려면 '메모 지우기'를 눌러 주세요." : '메모 내용을 적어 주세요.');
+  const res = mine
+    ? await sb.from('study_day_memos').update({ body, updated_at: new Date().toISOString() }).eq('id', mine.id)
+    : await sb.from('study_day_memos').insert({ student_id: S.kid, memo_date: S.date, author_id: S.me.id, body });
+  if (res.error) return toast('메모를 저장하지 못했어요: ' + res.error.message);
+  toast('메모를 남겼어요.'); await loadAll();
+});
 
 /* ---------- 계획·통계 ---------- */
 function renderPlan() {
@@ -821,7 +854,7 @@ function initDemo() {
   const h = location.hash.slice(1);
   if (TABS.some(t => t[0] === h)) S.tab = h;
   // 저장·삭제·수정은 전부 막고 안내만
-  const WRITE = new Set(['pldel', 'unitdel', 'bookdel', 'wfix', 'wdel', 'logedit']);
+  const WRITE = new Set(['pldel', 'unitdel', 'bookdel', 'wfix', 'wdel', 'logedit', 'memodel']);
   const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); toast('미리보기라서 저장되지 않아요. 로그인하면 우리 아이 기록장을 쓸 수 있어요.'); };
   document.addEventListener('submit', stop, true);
   document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && WRITE.has(b.dataset.act)) stop(e); }, true);
@@ -864,7 +897,12 @@ function demoData() {
     { id: 'w2', student_id: kid, study_date: wd(9), location: '개념서 5-2 58쪽 4번', conditions: '주어진 것: 합동인 두 삼각형\n구하는 것: 각의 크기', solution_plan: '1. 대응각을 표시한다\n2. 삼각형 세 각의 합 180°를 쓴다', image_paths: [], fixed_at: new Date().toISOString() },
     { id: 'w3', student_id: kid, study_date: wd(26), location: '연산 5-2 31쪽 12번', conditions: '대분수를 가분수로 바꾸지 않고 곱함', solution_plan: '1. 먼저 가분수로 바꾸기\n2. 약분 후 곱하기', image_paths: [], fixed_at: new Date().toISOString() }
   ];
-  return { logs, plans, books, units, wrongs };
+  const memos = [
+    { id: 'm1', student_id: kid, memo_date: wd(0), author_id: me, body: '오늘은 스스로 채점까지 했어요. 틀린 두 문제는 내일 같이 보기로.' },
+    { id: 'm2', student_id: kid, memo_date: wd(0), author_id: kid, body: '점대칭도형이 아직 헷갈려요.' },
+    { id: 'm3', student_id: kid, memo_date: wd(5), author_id: me, body: '피곤해 보여서 연산만 짧게. 쉬어 가는 날도 괜찮아요.' }
+  ];
+  return { logs, plans, books, units, wrongs, memos, memoReady: true };
 }
 
 /* ---------- 버튼 ---------- */
@@ -883,6 +921,10 @@ document.addEventListener('click', async e => {
   else if (a === 'wprev' || a === 'wnext') { const m = S.wk ? parseD(S.wk) : (() => { const t = new Date(); t.setDate(t.getDate() - (t.getDay()+6)%7); return t; })(); m.setDate(m.getDate() + (a === 'wnext' ? 7 : -7)); S.wk = ymd(m); renderPlan(); }
   else if (a === 'wnow') { S.wk = null; renderPlan(); }
   else if (a === 'print') { printReport(); }
+  else if (a === 'memodel') {
+    if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = '한 번 더 누르면 지워져요'; setTimeout(() => { if (b.isConnected) { b.dataset.ok = ''; b.textContent = '메모 지우기'; } }, 4000); return; }
+    const { error } = await sb.from('study_day_memos').delete().eq('id', b.dataset.id); if (error) return toast('지우지 못했어요.'); toast('메모를 지웠어요.'); await loadAll();
+  }
   else if (a === 'logedit') { await openLogEdit(b.dataset.id); }
   else if (a === 'subj') { S.subj = b.dataset.v; renderCal(); }
   else if (a === 'metric') { S.metric = b.dataset.m; renderPlan(); }
