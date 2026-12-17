@@ -377,7 +377,7 @@ async function loadChildLogs() {
     .select(columns)
     .order('study_date', { ascending: false })
     .order('created_at', { ascending: false })
-    .limit(10), 'id, student_id, uploaded_by, created_at, study_date, subject, content, minutes_spent, image_path, profiles!study_logs_student_id_fkey(name)', [FEEDBACK_EMBED_PUBLIC, IMAGES_EMBED, CHECK_EMBED]);
+    .limit(10), 'id, student_id, uploaded_by, created_at, study_date, subject, content, minutes_spent, image_path, profiles!study_logs_student_id_fkey(name)', [FEEDBACK_EMBED_PUBLIC, IMAGES_EMBED, CHECK_EMBED, CHECK_NOTE_EMBED]);
 
   if (error) {
     el.innerHTML = `<p class="empty-note">기록을 불러오지 못했습니다: ${error.message}</p>`;

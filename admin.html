@@ -79,7 +79,7 @@ function paidCell(p) {
 const IMAGE_BUCKET = 'study-log-images';
 const LOG_COLUMNS = 'id, student_id, uploaded_by, study_date, subject, content, minutes_spent, image_path, created_at';
 const ADMIN_FEEDBACK_COLUMNS = 'body, status, published_at, updated_at';
-const ADMIN_EMBEDS = ['study_log_feedback(' + ADMIN_FEEDBACK_COLUMNS + ')', IMAGES_EMBED, CHECK_EMBED];
+const ADMIN_EMBEDS = ['study_log_feedback(' + ADMIN_FEEDBACK_COLUMNS + ')', IMAGES_EMBED, CHECK_EMBED, CHECK_NOTE_EMBED];
 
 async function init() {
   const { data: { session } } = await sb.auth.getSession();
@@ -275,14 +275,14 @@ function oldFeedbackHtml(log) {
 function checkStatusHtml(c) {
   if (!c) return '<span class="status-badge locked" style="margin:0;">● 검사 전</span>';
   const date = c.checked_at ? new Date(c.checked_at).toLocaleDateString('ko-KR') : '';
-  return `<span class="status-badge unlocked" style="margin:0;">✓ 검사함${date ? ' · ' + date : ''} (아이·학부모님께 보여요)</span>`;
+  return `<span class="status-badge unlocked" style="margin:0;">✓ 검사함${date ? ' · ' + date : ''} (결과는 아이·학부모님, 메모는 학부모님만)</span>`;
 }
 
 function renderCoachLog(log, studentName) {
   const c = checkOf(log);
   const ai = log.aiDraft;
   const hasCheckTable = Object.prototype.hasOwnProperty.call(log, 'study_log_checks');
-  const noteValue = c ? c.note : (ai ? ai.draft_for_parent : '');
+  const noteValue = c ? checkNoteOf(log) : (ai ? ai.draft_for_parent : '');
   const status = c ? c.status : '';
   return `
     <div class="log-entry" style="margin-bottom:10px;" data-log-entry="${log.id}">
@@ -297,7 +297,7 @@ function renderCoachLog(log, studentName) {
         ${hasCheckTable ? `
         <div class="check-editor" data-log-id="${log.id}" data-status="${status}">
           ${ai && ai.teacher_notes ? `<div class="ai-notes"><div class="ai-notes-title">🤖 AI 분석 메모 <span>선생님만 보여요</span></div><div class="ai-notes-body">${escapeHtml(ai.teacher_notes)}</div></div>` : ''}
-          <label style="font-size:13px;font-weight:800;color:var(--navy-deep);">✅ 숙제 검사 <span class="hint">아이와 학부모님 모두 봐요</span>${!c && ai ? ' <span class="ai-tag">🤖 AI 초안이 들어 있어요. 확인하고 고쳐 주세요</span>' : ''}</label>
+          <label style="font-size:13px;font-weight:800;color:var(--navy-deep);">✅ 숙제 검사 <span class="hint">결과는 아이와 학부모님이, 한 줄 메모는 학부모님만 봐요</span>${!c && ai ? ' <span class="ai-tag">🤖 AI 초안이 들어 있어요. 확인하고 고쳐 주세요</span>' : ''}</label>
           <div class="check-choices">
             ${Object.entries(CHECK_LABELS).map(([k, v]) => `<button type="button" data-choice="${k}" class="${status === k ? 'active' : ''}">${v.icon} ${v.text}</button>`).join('')}
           </div>
@@ -447,7 +447,7 @@ async function loadWeekly() {
   wrap.innerHTML = '<div class="loading" style="padding:24px 0;">불러오는 중...</div>';
   const weekEnd = addDays(currentWeek, 6);
   const [logsRes, briefRes, aiRes] = await Promise.all([
-    sb.from('study_logs').select('id, student_id, uploaded_by, study_date, subject, content, minutes_spent, study_log_checks(status, note)')
+    sb.from('study_logs').select('id, student_id, uploaded_by, study_date, subject, content, minutes_spent, study_log_checks(status), study_log_check_notes(note)')
       .gte('study_date', currentWeek).lte('study_date', weekEnd)
       .order('study_date', { ascending: true }),
     sb.from('weekly_briefings').select('student_id, audience, body, status, published_at').eq('week_start', currentWeek),
@@ -477,7 +477,7 @@ async function loadWeekly() {
       const lab = c ? CHECK_LABELS[c.status] : null;
       const d = new Date(l.study_date + 'T00:00:00');
       return `<li>${d.getMonth() + 1}/${d.getDate()}(${dayNames[d.getDay()]}) ${escapeHtml(l.subject || '')} · ${l.minutes_spent || 0}분${uploaderTag(l)} — ${escapeHtml((l.content || '').slice(0, 60))}
-        ${lab ? `<br><span class="hint">${lab.icon} ${lab.text}${c.note ? ' · ' + escapeHtml(c.note) : ''}</span>` : '<br><span class="hint">● 검사 전</span>'}</li>`;
+        ${lab ? `<br><span class="hint">${lab.icon} ${lab.text}${checkNoteOf(l) ? ' · ' + escapeHtml(checkNoteOf(l)) : ''}</span>` : '<br><span class="hint">● 검사 전</span>'}</li>`;
     }).join('');
     return `
       <div class="brief-student">
@@ -639,7 +639,7 @@ function render(list) {
     <h1>학생·학부모 관리</h1>
     <p class="sub">가입된 전체 계정 목록입니다.</p>
     <h2 style="font-size:22px;margin-bottom:6px;">✅ 숙제 검사 대기 <span id="pendingCount" style="font-size:15px;color:var(--red);"></span></h2>
-    <p class="hint" style="margin-bottom:14px;">아직 검사하지 않은 기록이에요. 최신 순입니다. 검사 결과와 한 줄 메모는 유료 가정의 아이와 학부모님이 봐요. '무료 가정' 표시가 있는 기록은 검사해도 그 가정에는 보이지 않아요.</p>
+    <p class="hint" style="margin-bottom:14px;">아직 검사하지 않은 기록이에요. 최신 순입니다. 검사 결과는 유료 가정의 아이와 학부모님이, 한 줄 메모는 학부모님만 봐요. '무료 가정' 표시가 있는 기록은 검사해도 그 가정에는 보이지 않아요.</p>
     <div id="pendingCoachWrap"><div class="loading" style="padding:24px 0;">불러오는 중...</div></div>
     <h2 style="margin-top:36px;font-size:22px;margin-bottom:6px;">📬 주간 브리핑</h2>
     <p class="hint" style="margin-bottom:14px;">한 주(월~일)를 정리해서 학부모님께 보내요. 학부모님만 봐요. 매주 월요일 아침에 AI가 지난주 초안을 써 둬요. 보내면 학부모님께 알림 메일이 가요.</p>
