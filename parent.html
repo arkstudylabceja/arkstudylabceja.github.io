@@ -32,7 +32,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-client.js?v=20261209a"></script>
-<script src="study-feedback.js?v=20261214a"></script>
+<script src="study-feedback.js?v=20261217a"></script>
 <script src="study-log-form.js?v=20261209a"></script>
 <script>
 const contentEl = document.getElementById('content');
@@ -118,7 +118,7 @@ function render(profile) {
     <div id="parentUpload"><div class="loading" style="padding:24px 0;">불러오는 중...</div></div>
 
     <h2 style="margin-top:36px;font-size:18px;color:var(--navy-deep);margin-bottom:6px;">📬 선생님 주간 브리핑</h2>
-    <p class="hint" style="margin-bottom:16px;">매주 한 번, 한 주 동안의 공부를 정리해서 보내 드려요. 아이에게는 아이용 브리핑이 따로 가요.</p>
+    <p class="hint" style="margin-bottom:16px;">매주 한 번, 한 주 동안의 공부를 정리해서 보내 드려요.</p>
     <div id="briefWrap"><div class="loading" style="padding:24px 0;">불러오는 중...</div></div>
 
     <h2 style="margin-top:36px;font-size:18px;color:var(--navy-deep);margin-bottom:16px;">📂 자녀 학습 기록</h2>
@@ -377,7 +377,7 @@ async function loadChildLogs() {
     .select(columns)
     .order('study_date', { ascending: false })
     .order('created_at', { ascending: false })
-    .limit(10), 'id, student_id, uploaded_by, created_at, study_date, subject, content, minutes_spent, image_path, profiles!study_logs_student_id_fkey(name)', [FEEDBACK_EMBED_PUBLIC, IMAGES_EMBED, CHECK_EMBED]);
+    .limit(10), 'id, student_id, uploaded_by, created_at, study_date, subject, content, minutes_spent, image_path, profiles!study_logs_student_id_fkey(name)', [FEEDBACK_EMBED_PUBLIC, IMAGES_EMBED, CHECK_EMBED, CHECK_NOTE_EMBED]);
 
   if (error) {
     el.innerHTML = `<p class="empty-note">기록을 불러오지 못했습니다: ${error.message}</p>`;

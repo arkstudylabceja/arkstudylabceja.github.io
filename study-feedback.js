@@ -177,7 +177,14 @@ function renderLogImages(urls, alt) {
 // ---------------------------------------------------------------------------
 // 매일 숙제 검사 + 주간 브리핑 (025 SQL)
 // ---------------------------------------------------------------------------
-const CHECK_EMBED = 'study_log_checks(status, note, checked_at)';
+const CHECK_EMBED = 'study_log_checks(status, checked_at)';
+// 한 줄 메모는 학부모님·관리자만 (030 SQL: 아이 계정은 DB에서 못 읽음). 없으면 그냥 빠짐
+const CHECK_NOTE_EMBED = 'study_log_check_notes(note)';
+function checkNoteOf(log) {
+  const n = log && log.study_log_check_notes;
+  const row = Array.isArray(n) ? n[0] : n;
+  return (row && row.note) || '';
+}
 const CHECK_LABELS = {
   good: { icon: '🌟', text: '잘했어요', cls: 'good' },
   ok:   { icon: '✓',  text: '확인했어요', cls: 'ok' },
@@ -201,9 +208,10 @@ function renderCheckResult(log) {
     return old ? '' : '<div class="check-box pending">⏳ 선생님 숙제 검사 전이에요</div>';
   }
   const label = CHECK_LABELS[c.status] || CHECK_LABELS.ok;
+  const note = checkNoteOf(log);
   return `<div class="check-box ${label.cls}">
       <span class="check-badge">${label.icon} ${label.text}</span>
-      ${c.note ? `<span class="check-note">${feedbackEscape(c.note)}</span>` : ''}
+      ${note ? `<span class="check-note">${feedbackEscape(note)}</span>` : ''}
     </div>`;
 }
 
@@ -244,6 +252,7 @@ async function renderWeeklyBriefings(el, opts) {
     return;
   }
   if (!data || !data.length) {
+    if (opts.onEmpty) { opts.onEmpty(); return; }
     el.innerHTML = `<p class="empty-note">${opts.emptyText || '아직 받은 주간 브리핑이 없어요.'}</p>`;
     return;
   }
