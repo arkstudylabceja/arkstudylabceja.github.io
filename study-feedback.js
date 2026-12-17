@@ -1,43 +1,65 @@
 // ARK STUDY LAB - 학습 기록 공통 기능
-// 1) 사진 자동 줄이기 (업로드 전에 브라우저에서 처리)
+// 1) 사진 자동 줄이기 (업로드 전에 브라우저에서 처리, 한 장 120KB 안팎)
 // 2) 선생님 코칭 피드백 불러오기·보여주기
 
-const PHOTO_MAX_SIDE = 1600;      // 긴 변 최대 픽셀
-const PHOTO_QUALITY = 0.8;        // JPEG 품질
-const PHOTO_MAX_BYTES = 5 * 1024 * 1024;   // 저장소 제한(5MB)
+const PHOTO_MAX_SIDE = 1400;      // 긴 변 최대 픽셀 (문제집 글씨가 읽히는 크기)
+const PHOTO_MIN_SIDE = 900;       // 용량을 맞추려고 줄여도 이보다 작게는 안 줄임
+const PHOTO_TARGET_BYTES = 120 * 1024;     // 목표: 한 장 120KB 안팎
+const PHOTO_MAX_BYTES = 400 * 1024;        // 이보다 크면 올리지 않음 (저장소 1GB 아끼기)
 const PHOTO_RAW_MAX_BYTES = 30 * 1024 * 1024; // 줄이기 전 원본 허용 크기
 
-// 사진을 긴 변 1600px, JPEG로 줄여서 돌려줌.
-// 줄일 수 없는 형식이면 원본을 그대로 돌려줌.
-async function shrinkPhoto(file) {
-  if (!file || !file.type.startsWith('image/') || file.type === 'image/gif') return file;
+// 사진은 무조건 줄여서 JPEG로 올림 (쎄하 결정 2026-12-17).
+// 긴 변 1400px에서 시작해 120KB 안팎이 될 때까지 화질 → 크기 순서로 낮춤.
+// 읽을 수 없는 형식이면 원본을 그대로 돌려주고, 올리는 쪽에서 크기·형식 검사로 막음.
+async function loadPhotoForShrink(file) {
+  if (window.createImageBitmap) {
+    try {
+      const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      return { src: bmp, w: bmp.width, h: bmp.height, done: () => bmp.close && bmp.close() };
+    } catch (e) { /* 아래 방법으로 다시 시도 */ }
+  }
   const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.src = url;
+  try { await img.decode(); } catch (e) { URL.revokeObjectURL(url); return null; }
+  return { src: img, w: img.naturalWidth, h: img.naturalHeight, done: () => URL.revokeObjectURL(url) };
+}
+
+async function shrinkPhoto(file) {
+  if (!file || !file.type.startsWith('image/')) return file;
+  const pic = await loadPhotoForShrink(file);
+  if (!pic) return file;
   try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const w = img.naturalWidth;
-    const h = img.naturalHeight;
+    const { w, h } = pic;
     if (!w || !h) return file;
-    const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(w, h));
-    const cw = Math.round(w * scale);
-    const ch = Math.round(h * scale);
+    const long = Math.max(w, h);
+    // 이미 작은 JPEG면 그대로
+    if (file.type === 'image/jpeg' && file.size <= PHOTO_TARGET_BYTES && long <= PHOTO_MAX_SIDE) return file;
     const canvas = document.createElement('canvas');
-    canvas.width = cw;
-    canvas.height = ch;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, cw, ch);
-    ctx.drawImage(img, 0, 0, cw, ch);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', PHOTO_QUALITY));
+    let side = Math.min(PHOTO_MAX_SIDE, long);
+    let quality = 0.72;
+    let blob = null;
+    for (let tries = 0; tries < 12; tries++) {
+      const scale = side / long;
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(h * scale));
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(pic.src, 0, 0, canvas.width, canvas.height);
+      blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+      if (!blob || blob.size <= PHOTO_TARGET_BYTES) break;
+      if (quality > 0.55) quality = Math.round((quality - 0.08) * 100) / 100;
+      else if (side > PHOTO_MIN_SIDE) { side = Math.max(PHOTO_MIN_SIDE, Math.round(side * 0.85)); quality = 0.66; }
+      else break;
+    }
     if (!blob) return file;
-    // 이미 작은 JPEG라 더 커졌다면 원본 사용
-    if (blob.size >= file.size && file.type === 'image/jpeg') return file;
     return new File([blob], 'photo.jpg', { type: 'image/jpeg' });
   } catch (e) {
     return file;
   } finally {
-    URL.revokeObjectURL(url);
+    pic.done();
   }
 }
 

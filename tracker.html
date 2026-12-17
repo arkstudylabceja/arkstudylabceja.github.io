@@ -177,7 +177,7 @@ table.rp{border-collapse:collapse;width:100%;font-size:13.5px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-client.js"></script>
-<script src="study-feedback.js?v=20261217a"></script>
+<script src="study-feedback.js?v=20261218a"></script>
 <script src="study-log-form.js"></script>
 <script>
 {
@@ -682,6 +682,7 @@ function renderWrong() {
       for (const [i, f] of files.slice(0, 10).entries()) {
         btn.textContent = `사진 올리는 중... (${i+1}/${Math.min(files.length, 10)})`;
         const img = await shrinkPhoto(f);
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(img.type) || img.size > PHOTO_MAX_BYTES) throw new Error(`${i+1}번째 사진은 줄일 수 없는 형식이라 올리지 못했어요. 카메라로 찍은 JPG 사진을 골라 주세요`);
         const ext = ({ 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' })[img.type] || 'jpg';
         const path = `${S.kid}/${crypto.randomUUID()}.${ext}`;
         const { error } = await sb.storage.from(WRONG_BUCKET).upload(path, img, { contentType: img.type || 'image/jpeg', upsert: false });
