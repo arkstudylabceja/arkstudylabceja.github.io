@@ -32,7 +32,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="supabase-client.js"></script>
-<script src="study-feedback.js?v=20261214a"></script>
+<script src="study-feedback.js?v=20261217a"></script>
 <script src="study-log-form.js?v=20261206a"></script>
 <script>
 const contentEl = document.getElementById('content');
@@ -408,7 +408,7 @@ async function loadPendingCoaching() {
 }
 
 // ---------------------------------------------------------------------------
-// 주간 브리핑 (학부모용 / 아이용 따로)
+// 주간 브리핑 (학부모님께만 보냄. 아이용은 쎄하 결정으로 없앰 2026-12-17)
 // ---------------------------------------------------------------------------
 let currentWeek = addDays(weekStartOf(), -7);  // 기본: 지난주
 
@@ -484,12 +484,8 @@ async function loadWeekly() {
         <h3>${escapeHtml(studentNameOf(id) || '이름 없음')} <span class="hint">기록 ${s.logs.length}건 · 총 ${total}분</span></h3>
         <ul class="brief-logs">${logLines || '<li>이 주 기록 없음</li>'}</ul>
         ${s.ai && s.ai.teacher_notes ? `<div class="ai-notes"><div class="ai-notes-title">🤖 AI 주간 메모 <span>선생님만 보여요</span></div><div class="ai-notes-body">${escapeHtml(s.ai.teacher_notes)}</div></div>` : ''}
-        <div class="brief-cols">
+        <div class="brief-cols" style="grid-template-columns:1fr;">
           ${briefingEditorHtml(id, 'parent', s.saved.parent, s.ai && s.ai.draft_parent)}
-          ${briefingEditorHtml(id, 'student', s.saved.student, s.ai && s.ai.draft_student)}
-        </div>
-        <div class="coach-actions" style="margin-top:10px;">
-          <button type="button" class="btn-small coach-send" data-brief-both="${id}">두 개 모두 보내기</button>
         </div>
       </div>`;
   }).join('');
@@ -551,20 +547,6 @@ function bindBriefingEditors(wrap) {
         await saveBriefing(editor, status);
         btn.disabled = false;
       });
-    });
-  });
-  wrap.querySelectorAll('[data-brief-both]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const id = btn.getAttribute('data-brief-both');
-      const editors = Array.from(wrap.querySelectorAll(`[data-brief-editor][data-student="${id}"]`));
-      if (editors.some(e => !e.querySelector('[data-brief-text]').value.trim())) {
-        alert('학부모님용과 아이용 브리핑을 모두 적어주세요.');
-        return;
-      }
-      if (!confirm('학부모님용은 학부모님께, 아이용은 아이에게 보낼까요?')) return;
-      btn.disabled = true;
-      for (const e of editors) { if (!(await saveBriefing(e, 'published'))) break; }
-      btn.disabled = false;
     });
   });
 }
@@ -660,7 +642,7 @@ function render(list) {
     <p class="hint" style="margin-bottom:14px;">아직 검사하지 않은 기록이에요. 최신 순입니다. 검사 결과와 한 줄 메모는 유료 가정의 아이와 학부모님이 봐요. '무료 가정' 표시가 있는 기록은 검사해도 그 가정에는 보이지 않아요.</p>
     <div id="pendingCoachWrap"><div class="loading" style="padding:24px 0;">불러오는 중...</div></div>
     <h2 style="margin-top:36px;font-size:22px;margin-bottom:6px;">📬 주간 브리핑</h2>
-    <p class="hint" style="margin-bottom:14px;">한 주(월~일)를 정리해서 학부모님용과 아이용을 따로 보내요. 학부모님용은 학부모님만, 아이용은 아이만 봐요. 매주 월요일 아침에 AI가 지난주 초안을 써 둬요. 학부모용을 보내면 학부모님께 알림 메일이 가요.</p>
+    <p class="hint" style="margin-bottom:14px;">한 주(월~일)를 정리해서 학부모님께 보내요. 학부모님만 봐요. 매주 월요일 아침에 AI가 지난주 초안을 써 둬요. 보내면 학부모님께 알림 메일이 가요.</p>
     <div class="week-nav">
       <button type="button" class="btn-small" id="weekPrev">◀ 이전 주</button>
       <strong id="weekLabel"></strong>

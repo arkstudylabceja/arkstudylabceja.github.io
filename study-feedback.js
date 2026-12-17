@@ -244,6 +244,7 @@ async function renderWeeklyBriefings(el, opts) {
     return;
   }
   if (!data || !data.length) {
+    if (opts.onEmpty) { opts.onEmpty(); return; }
     el.innerHTML = `<p class="empty-note">${opts.emptyText || '아직 받은 주간 브리핑이 없어요.'}</p>`;
     return;
   }
