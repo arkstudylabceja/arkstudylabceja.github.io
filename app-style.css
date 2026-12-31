@@ -359,3 +359,16 @@ a{text-decoration:none;color:inherit;}
 .brief-cols label{display:block;font-size:13px;font-weight:800;color:var(--navy-deep);margin-bottom:6px;}
 .brief-cols textarea{width:100%;min-height:170px;padding:10px 12px;border:1.5px solid #e2e5ee;border-radius:10px;font:inherit;font-size:14px;resize:vertical;}
 @media (max-width:760px){.brief-cols{grid-template-columns:1fr;}}
+
+
+/* Reading comfort, shared across existing classrooms and account pages. */
+body{font-size:16px;line-height:1.8;--bg:#f5f7f9;--muted:#566778;}
+.card .sub,.form-group input,.form-group textarea,.form-group select,.lesson-box p,.locked-box p,.toolbar input[type="text"],.data-table{font-size:16px;line-height:1.8;}
+.form-group label,.role-toggle label,.switch-link,.msg,.status-badge,.topbar .top-actions a,.topbar .top-actions button{font-size:15px;line-height:1.8;}
+.hint,.form-group .hint,.data-table th,.role-badge{font-size:14px;line-height:1.85;}
+.form-group{margin-bottom:22px;}.form-group label{margin-bottom:9px;}.form-group input,.form-group select{min-height:48px;}
+.btn{font-size:16px;min-height:48px;}.card{box-shadow:0 8px 32px rgba(18,32,67,.06);border:1px solid #e0e6ec;}
+a:focus-visible,button:focus-visible{outline:3px solid #9a7136;outline-offset:4px;}
+input:focus,textarea:focus,select:focus{outline:2px solid #668198;outline-offset:2px;}
+@media(max-width:650px){.page-wrap{padding:30px 18px;}.card{padding:29px 24px;}.topbar{padding:17px 20px;}.form-row{grid-template-columns:1fr;gap:0;}}
+body{word-break:keep-all;overflow-wrap:break-word;}
