@@ -366,7 +366,7 @@ body{font-size:16px;line-height:1.8;--bg:#f5f7f9;--muted:#566778;}
 .card .sub,.form-group input,.form-group textarea,.form-group select,.lesson-box p,.locked-box p,.toolbar input[type="text"],.data-table{font-size:16px;line-height:1.8;}
 .form-group label,.role-toggle label,.switch-link,.msg,.status-badge,.topbar .top-actions a,.topbar .top-actions button{font-size:15px;line-height:1.8;}
 .hint,.form-group .hint,.data-table th,.role-badge{font-size:14px;line-height:1.85;}
-.form-group{margin-bottom:22px;}.form-group label{margin-bottom:9px;}.form-group input,.form-group select{min-height:48px;}
+.form-group{margin-bottom:22px;}.form-group label{margin-bottom:9px;}.form-group input:not([type="checkbox"]):not([type="radio"]),.form-group select{min-height:48px;}
 .btn{font-size:16px;min-height:48px;}.card{box-shadow:0 8px 32px rgba(18,32,67,.06);border:1px solid #e0e6ec;}
 a:focus-visible,button:focus-visible{outline:3px solid #9a7136;outline-offset:4px;}
 input:focus,textarea:focus,select:focus{outline:2px solid #668198;outline-offset:2px;}
