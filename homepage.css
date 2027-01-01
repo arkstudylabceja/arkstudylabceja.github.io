@@ -103,8 +103,9 @@
 
 /* The author's Brunch book cover gives the front door its own story. */
 .compact-home{--navy:#274a3b;--navy-deep:#1b382d;}
-.brunch-cover{max-width:278px;padding:10px;background:#edf1e9;border:1px solid #d7dfd1;border-radius:14px;}
+.brunch-cover{max-width:360px;padding:10px;background:#edf1e9;border:1px solid #d7dfd1;border-radius:14px;}
 .brunch-cover a{display:block;border-radius:8px;overflow:hidden;}
-.brunch-cover img{width:100%;height:192px;aspect-ratio:auto;object-fit:cover;object-position:50% 40%;mix-blend-mode:normal;}
-@media(max-width:650px){.brunch-cover{width:112px;padding:4px;border-radius:9px;}.brunch-cover a{border-radius:5px;}.brunch-cover img{height:86px;object-position:50% 40%;}}
-@media(max-width:380px){.brunch-cover{width:95px;}.brunch-cover img{height:76px;}}
+.brunch-cover img{width:100%;height:250px;aspect-ratio:auto;object-fit:cover;object-position:50% 40%;mix-blend-mode:normal;}
+@media(max-width:650px){.brunch-cover{width:136px;padding:4px;border-radius:9px;}.brunch-cover a{border-radius:5px;}.brunch-cover img{height:106px;object-position:50% 40%;}}
+@media(max-width:650px){.compact-hero-inner{grid-template-columns:minmax(0,1fr) 136px;}}
+@media(max-width:380px){.compact-hero-inner{grid-template-columns:minmax(0,1fr) 112px;}.brunch-cover{width:112px;}.brunch-cover img{height:88px;}}
