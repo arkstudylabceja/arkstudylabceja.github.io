@@ -16,3 +16,16 @@ function childIdFromEmail(email) {
   const value = String(email || '');
   return value.toLowerCase().endsWith(suffix) ? value.slice(0, value.length - suffix.length) : null;
 }
+
+// 가입 승인 전(또는 거절된) 계정은 로그인 화면의 안내로 보낸다. 데이터는 DB 정책(035)이 따로 막는다.
+if (!/\/(login|signup|reset-password)(\.html)?$/.test(location.pathname)) {
+  sb.auth.getSession().then(async ({ data }) => {
+    const uid = data && data.session && data.session.user.id;
+    if (!uid) return;
+    const { data: me } = await sb.from('profiles').select('account_status').eq('id', uid).single();
+    if (me && (me.account_status === 'pending' || me.account_status === 'rejected')) {
+      await sb.auth.signOut();
+      location.replace('login.html?status=' + me.account_status);
+    }
+  });
+}

@@ -91,7 +91,8 @@ Deno.serve(async (req) => {
   const childId = created.user.id;
   const { data: updated, error: consentError } = await admin
     .from("profiles")
-    .update({ guardian_consent_at: new Date().toISOString(), guardian_consent_by: parent.id })
+    // 승인된 학부모가 만든 자녀 계정은 가입 승인 대기 없이 바로 이용한다.
+    .update({ guardian_consent_at: new Date().toISOString(), guardian_consent_by: parent.id, account_status: "active" })
     .eq("id", childId)
     .select("id");
   if (consentError || !updated || updated.length === 0) {

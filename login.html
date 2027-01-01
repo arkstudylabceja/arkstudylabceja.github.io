@@ -46,7 +46,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="supabase-client.js?v=20261209a"></script>
+<script src="supabase-client.js?v=20270101c"></script>
 <script>
 // 로그인 뒤 갈 곳: ?next=로 온 페이지(같은 사이트의 .html만), 앱으로 열었으면 기록장, 아니면 역할별 강의실
 function afterLoginDest(role) {
@@ -61,6 +61,15 @@ function showMsg(text, type) {
   el.textContent = text;
   el.className = 'msg show ' + type;
 }
+
+const BLOCKED = {
+  pending: '가입 신청이 접수되어 승인을 기다리고 있습니다. 승인된 뒤에 로그인해 주세요.',
+  rejected: '가입이 승인되지 않은 계정입니다. 궁금한 점은 선생님께 문의해 주세요.',
+  suspended: '이 계정은 현재 이용이 정지되어 있습니다. 관리자에게 문의해주세요.'
+};
+const params = new URLSearchParams(location.search);
+const arrived = params.get('suspended') ? 'suspended' : params.get('status');
+if (BLOCKED[arrived]) showMsg(BLOCKED[arrived], 'error');
 
 document.getElementById('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -94,9 +103,9 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
     return;
   }
 
-  if (profile.account_status === 'suspended') {
+  if (BLOCKED[profile.account_status]) {
     await sb.auth.signOut();
-    showMsg('이 계정은 현재 이용이 정지되어 있습니다. 관리자에게 문의해주세요.', 'error');
+    showMsg(BLOCKED[profile.account_status], 'error');
     submitBtn.disabled = false;
     submitBtn.textContent = '로그인';
     return;

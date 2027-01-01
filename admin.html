@@ -34,7 +34,7 @@
 <script src="account-delete.js?v=20270101a"></script>
 <script src="wrong-analysis.js?v=20270101b"></script>
 <script src="admin-wrong.js?v=20270101b"></script>
-<script src="supabase-client.js"></script>
+<script src="supabase-client.js?v=20270101c"></script>
 <script src="study-feedback.js?v=20261217a"></script>
 <script src="study-log-form.js?v=20261206a"></script>
 <script>
@@ -167,6 +167,44 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
+const STATUS = { active: ['unlocked', '이용 중'], suspended: ['locked', '이용 정지'], pending: ['pending', '승인 대기'], rejected: ['locked', '가입 거절'] };
+
+// 새로 가입해 승인을 기다리는 계정
+function renderSignups() {
+  const waiting = allProfiles.filter(p => p.account_status === 'pending')
+    .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+  if (!waiting.length) return '<p style="color:var(--muted);">승인을 기다리는 가입 신청이 없습니다.</p>';
+  return waiting.map(p => {
+    const parent = p.role === 'student' && p.parent_email
+      ? allProfiles.find(x => x.role === 'parent' && x.email === p.parent_email) : null;
+    const link = p.role !== 'student' ? '' : !p.parent_email ? '<p style="color:var(--red);">학부모 이메일이 없어요.</p>'
+      : parent ? `<p>학부모: ${escapeHtml(parent.name || '')} (${escapeHtml(p.parent_email)}) · ${STATUS[parent.account_status || 'active'][1]}</p>`
+      : `<p style="color:var(--red);">${escapeHtml(p.parent_email)} 로 가입한 학부모 계정이 없어요.</p>`;
+    return `<div class="log-entry" style="margin-bottom:10px;"><div class="log-main">
+      <strong>${escapeHtml(p.name || '이름 없음')} · ${roleLabel(p.role)}</strong>
+      <p>${escapeHtml(p.email || '')} · 신청일 ${escapeHtml(String(p.created_at || '').slice(0, 10))}</p>
+      ${link}
+      <button class="btn-small" data-signup="active" data-id="${p.id}">승인</button>
+      <button class="btn-small" style="color:var(--red);" data-signup="rejected" data-id="${p.id}">거절</button>
+    </div></div>`;
+  }).join('');
+}
+
+function bindSignupEvents() {
+  document.querySelectorAll('[data-signup]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-id'), next = btn.getAttribute('data-signup');
+      const target = allProfiles.find(p => p.id === id);
+      if (!confirm(next === 'active' ? `${target?.name || ''}님의 가입을 승인할까요?` : `${target?.name || ''}님의 가입을 거절할까요?`)) return;
+      btn.disabled = true;
+      const { data, error } = await sb.from('profiles').update({ account_status: next }).eq('id', id).select('id');
+      if (error || !data || !data.length) { alert('저장하지 못했습니다' + (error ? ': ' + error.message : '. 새로고침해 주세요.')); btn.disabled = false; return; }
+      if (target) target.account_status = next;
+      render(allProfiles);
+    });
+  });
+}
+
 function renderTable(list) {
   if (list.length === 0) {
     return '<p style="color:var(--muted);padding:24px 0;">검색 결과가 없습니다.</p>';
@@ -180,8 +218,8 @@ function renderTable(list) {
       <td>${paidCell(p)}</td>
       <td>${p.role === 'student' ? `<button class="btn-small" data-toggle-logs="${p.id}">개인 자료실 보기</button>` : '-'}</td>
       <td>
-        <span class="status-badge ${p.account_status === 'suspended' ? 'locked' : 'unlocked'}" style="margin:0;">${p.account_status === 'suspended' ? '이용 정지' : '이용 중'}</span>
-        ${p.role !== 'admin' ? `<button class="btn-small" style="margin-top:6px;" data-toggle-status="${p.id}" data-current-status="${p.account_status || 'active'}">${p.account_status === 'suspended' ? '다시 활성화' : '이용 정지'}</button>` : ''}
+        <span class="status-badge ${(STATUS[p.account_status] || STATUS.active)[0]}" style="margin:0;">${(STATUS[p.account_status] || STATUS.active)[1]}</span>
+        ${p.role !== 'admin' ? `<button class="btn-small" style="margin-top:6px;" data-toggle-status="${p.id}" data-current-status="${p.account_status || 'active'}">${p.account_status === 'suspended' ? '다시 활성화' : p.account_status === 'pending' || p.account_status === 'rejected' ? '승인' : '이용 정지'}</button>` : ''}
         ${p.role === 'parent' || p.role === 'student' ? `<button class="btn-small" style="margin-top:6px;color:var(--red);" data-delete-account="${p.id}">영구 삭제</button>` : ''}
       </td>
     </tr>
@@ -596,8 +634,8 @@ function bindTableEvents() {
     btn.addEventListener('click', async () => {
       const userId = btn.getAttribute('data-toggle-status');
       const current = btn.getAttribute('data-current-status');
-      const next = current === 'suspended' ? 'active' : 'suspended';
-      const label = next === 'suspended' ? '이 계정의 이용을 정지할까요?' : '이 계정을 다시 활성화할까요?';
+      const next = current === 'active' ? 'suspended' : 'active';
+      const label = next === 'suspended' ? '이 계정의 이용을 정지할까요?' : current === 'suspended' ? '이 계정을 다시 활성화할까요?' : '이 계정의 가입을 승인할까요?';
       if (!confirm(label)) return;
       btn.disabled = true;
       const { error } = await sb.from('profiles').update({ account_status: next }).eq('id', userId);
@@ -645,6 +683,9 @@ function render(list) {
   contentEl.innerHTML = `
     <h1>학생·학부모 관리</h1>
     <p class="sub">가입된 전체 계정 목록입니다.</p>
+    <h2 style="font-size:22px;margin-bottom:6px;">🙋 가입 승인 대기 <span style="font-size:15px;color:var(--red);">${allProfiles.filter(p => p.account_status === 'pending').length || ''}</span></h2>
+    <p class="hint" style="margin-bottom:14px;">승인하기 전에는 로그인해도 이용할 수 없어요. 아는 분인지 확인하고 승인해 주세요.</p>
+    <div id="signupWrap" style="margin-bottom:36px;">${renderSignups()}</div>
     <h2 style="font-size:22px;margin-bottom:6px;">✅ 숙제 검사 대기 <span id="pendingCount" style="font-size:15px;color:var(--red);"></span></h2>
     <p class="hint" style="margin-bottom:14px;">아직 검사하지 않은 기록이에요. 최신 순입니다. 검사 결과는 유료 가정의 아이와 학부모님이, 한 줄 메모는 학부모님만 봐요. '무료 가정' 표시가 있는 기록은 검사해도 그 가정에는 보이지 않아요.</p>
     <div id="pendingCoachWrap"><div class="loading" style="padding:24px 0;">불러오는 중...</div></div>
@@ -673,6 +714,7 @@ function render(list) {
   document.getElementById('countLabel').textContent = `총 ${list.length}명`;
   bindTableEvents();
   bindDeletionEvents();
+  bindSignupEvents();
   loadPendingCoaching();
   document.getElementById('weekPrev').addEventListener('click', () => { currentWeek = addDays(currentWeek, -7); loadWeekly(); });
   document.getElementById('weekNext').addEventListener('click', () => { currentWeek = addDays(currentWeek, 7); loadWeekly(); });
