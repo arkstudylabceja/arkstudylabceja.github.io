@@ -32,6 +32,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="account-delete.js?v=20270101a"></script>
+<script src="wrong-analysis.js?v=20270101a"></script>
+<script src="admin-wrong.js?v=20270101a"></script>
 <script src="supabase-client.js"></script>
 <script src="study-feedback.js?v=20261217a"></script>
 <script src="study-log-form.js?v=20261206a"></script>
@@ -646,6 +648,9 @@ function render(list) {
     <h2 style="font-size:22px;margin-bottom:6px;">✅ 숙제 검사 대기 <span id="pendingCount" style="font-size:15px;color:var(--red);"></span></h2>
     <p class="hint" style="margin-bottom:14px;">아직 검사하지 않은 기록이에요. 최신 순입니다. 검사 결과는 유료 가정의 아이와 학부모님이, 한 줄 메모는 학부모님만 봐요. '무료 가정' 표시가 있는 기록은 검사해도 그 가정에는 보이지 않아요.</p>
     <div id="pendingCoachWrap"><div class="loading" style="padding:24px 0;">불러오는 중...</div></div>
+    <h2 style="margin-top:36px;font-size:22px;margin-bottom:6px;">🔍 오답 분석 확인</h2>
+    <p class="hint" style="margin-bottom:14px;">AI가 공부 사진에서 틀린 문제를 분석한 초안이에요. 사진과 대조해 고친 뒤 보내면 아이의 오답노트에 들어가요. AI 분석에 동의한 아이만 만들어져요.</p>
+    <div id="wrongReviewWrap"></div>
     <h2 style="margin-top:36px;font-size:22px;margin-bottom:6px;">📬 주간 브리핑</h2>
     <p class="hint" style="margin-bottom:14px;">한 주(월~일)를 정리해서 학부모님께 보내요. 학부모님만 봐요. 매주 월요일 아침에 AI가 지난주 초안을 써 둬요. 보내면 학부모님께 알림 메일이 가요.</p>
     <div class="week-nav">
@@ -672,6 +677,7 @@ function render(list) {
   document.getElementById('weekPrev').addEventListener('click', () => { currentWeek = addDays(currentWeek, -7); loadWeekly(); });
   document.getElementById('weekNext').addEventListener('click', () => { currentWeek = addDays(currentWeek, 7); loadWeekly(); });
   loadWeekly();
+  mountWrongReview(document.getElementById('wrongReviewWrap'), { nameOf: id => allProfiles.find(p => p.id === id)?.name || '학생' });
 
   document.getElementById('searchInput').addEventListener('input', (e) => {
     const q = e.target.value.trim().toLowerCase();

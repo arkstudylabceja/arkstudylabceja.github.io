@@ -17,6 +17,11 @@ ARK STUDY LAB - 자동 분석 도구 (분석 전용 계정으로 동작)
       → [{"student_id": ..., "week_start": ..., "draft_parent": ..., "draft_student": ...,
           "teacher_notes": ...}, ...] 를 저장 (학부모용·아이용 주간 브리핑 초안)
 
+  ... python3 ai_analyst.py fetch-wrong OUT_DIR
+      → 오답 분석이 필요한 사진을 OUT_DIR/wrong_pending.json 에 저장하고 사진을 내려받음
+  ... python3 ai_analyst.py save-wrong WRONG_DRAFTS_JSON
+      → 오답 분석 초안 저장 (형식과 쓰는 법: tools/wrong_analysis_guide.md)
+
 분석 계정은 기록·사진을 읽고 초안을 저장하는 것만 할 수 있음(019 SQL 참고).
 """
 import json
@@ -113,6 +118,51 @@ def fetch_weekly(out_dir, target_week=None):
     print(f"주간 브리핑 초안이 필요한 학생 {len(rows)}명 ({week}) → {out_dir}/weekly.json")
 
 
+def download(token, bucket, path, file_path):
+    signed = request("POST", f"/storage/v1/object/sign/{bucket}/{urllib.parse.quote(path)}", token,
+                     body={"expiresIn": 600})
+    url = signed.get("signedURL") or signed.get("signedUrl")
+    if not url:
+        return False
+    if not url.startswith("/storage/v1"):
+        url = "/storage/v1" + url
+    with open(file_path, "wb") as f:
+        f.write(request("GET", url, raw=True))
+    return True
+
+
+def fetch_wrong(out_dir):
+    token = login()
+    os.makedirs(out_dir, exist_ok=True)
+    rows = request("POST", "/rest/v1/rpc/get_items_needing_wrong_analysis", token,
+                   body={"max_days": int(os.environ.get("ARK_MAX_DAYS", "7")), "max_rows": 20}) or []
+    for row in rows:
+        row["image_files"] = []
+        for n, path in enumerate(row.get("image_paths") or [], start=1):
+            ext = os.path.splitext(path)[1] or ".jpg"
+            file_path = os.path.join(out_dir, f"wrong_{row['source_id']}_{n}{ext}")
+            if download(token, row["bucket"], path, file_path):
+                row["image_files"].append(file_path)
+    with open(os.path.join(out_dir, "wrong_pending.json"), "w", encoding="utf-8") as f:
+        json.dump(rows, f, ensure_ascii=False, indent=2)
+    print(f"오답 분석이 필요한 자료 {len(rows)}건, 사진 {sum(len(r['image_files']) for r in rows)}장 → {out_dir}")
+
+
+def save_wrong(drafts_path):
+    token = login()
+    with open(drafts_path, encoding="utf-8") as f:
+        drafts = json.load(f)
+    saved = 0
+    for d in drafts:
+        saved += request("POST", "/rest/v1/rpc/save_wrong_analyses", token, body={
+            "p_source_type": d["source_type"],
+            "p_source_id": d["source_id"],
+            "p_items": d.get("items", []),
+            "p_model": d.get("model", "claude"),
+        }) or 0
+    print(f"오답 분석 초안 {saved}건 저장 완료 (자료 {len(drafts)}건 확인)")
+
+
 def save_weekly(drafts_path):
     token = login()
     with open(drafts_path, encoding="utf-8") as f:
@@ -141,5 +191,9 @@ if __name__ == "__main__":
         fetch_weekly(sys.argv[2], sys.argv[3] if len(sys.argv) == 4 else None)
     elif cmd == "save-weekly" and len(sys.argv) == 3:
         save_weekly(sys.argv[2])
+    elif cmd == "fetch-wrong" and len(sys.argv) == 3:
+        fetch_wrong(sys.argv[2])
+    elif cmd == "save-wrong" and len(sys.argv) == 3:
+        save_wrong(sys.argv[2])
     else:
         raise SystemExit(__doc__)

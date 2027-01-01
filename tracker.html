@@ -182,6 +182,7 @@ table.rp{border-collapse:collapse;width:100%;font-size:13.5px}
 <script src="supabase-client.js"></script>
 <script src="study-feedback.js?v=20261217a"></script>
 <script src="study-log-form.js"></script>
+<script src="wrong-analysis.js?v=20270101a"></script>
 <script>
 {
 const app = document.getElementById('app');
@@ -197,7 +198,7 @@ const DEMO = new URLSearchParams(location.search).has('demo');
 const TABS = [['cal','기록 달력'],['plan','계획·통계'],['rate','정답률 표기장'],['wrong','오답 노트'],['report','월간 리포트']];
 
 const S = { me: null, kids: [], kid: null, tab: 'cal', date: ymd(new Date()), month: [new Date().getFullYear(), new Date().getMonth()],
-  wk: null, metric: 'min', subj: 'all', formSubj: 'math', logs: [], plans: [], books: [], units: [], wrongs: [], memos: [], book: null, urls: {} };
+  wk: null, metric: 'min', subj: 'all', formSubj: 'math', logs: [], plans: [], books: [], units: [], wrongs: [], analyses: [], memos: [], book: null, urls: {} };
 
 /* ---------- 시작 ---------- */
 async function init() {
@@ -277,12 +278,14 @@ async function loadAll() {
   // 이날 메모 (031 SQL). 표가 아직 없어도 기록장은 열리게 따로 불러옴
   const memos = await sb.from('study_day_memos').select('id, student_id, memo_date, author_id, body, updated_at').eq('student_id', kid).gte('memo_date', ymd(since)).order('created_at').limit(2000);
   S.memoReady = !memos.error;
+  // 선생님 오답 분석 (033 SQL). 표가 아직 없어도 기록장은 열리게 따로 불러옴
+  const wa = await sb.from('wrong_analyses').select('*, study_logs(image_path, study_log_images(image_path, sort_order)), wrong_notes(image_paths)').eq('student_id', kid).eq('status', 'published').order('published_at', { ascending: false }).limit(200);
   const err = [logs, plans, books, units, wrongs].find(r => r.error);
   if (err) {
     app.insertAdjacentHTML('afterbegin', `<div class="msg show error">기록장을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요. (${esc(err.error.message)})</div>`);
   }
   if (kid !== S.kid) return;
-  S.logs = logs.data || []; S.plans = plans.data || []; S.books = books.data || []; S.units = units.data || []; S.wrongs = wrongs.data || []; S.memos = memos.data || [];
+  S.logs = logs.data || []; S.plans = plans.data || []; S.books = books.data || []; S.units = units.data || []; S.wrongs = wrongs.data || []; S.memos = memos.data || []; S.analyses = wa.data || [];
   if (!S.books.find(b => b.id === S.book)) S.book = S.books[0]?.id || null;
   renderAll();
 }
@@ -679,6 +682,7 @@ function renderWrong() {
   const el = document.getElementById('t-wrong');
   const open = S.wrongs.filter(w => !w.fixed_at), done = S.wrongs.filter(w => w.fixed_at).slice(0, 30);
   el.innerHTML = `
+  <div class="box" id="waBox">${ARKWrong.box(S.analyses || [])}</div>
   <div class="two">
     <div class="box">
       <h2>오답 기록하기</h2>
@@ -705,6 +709,7 @@ function renderWrong() {
     const u = await signedUrl(node.dataset.img); if (!u) return;
     if (node.tagName === 'IMG') node.src = u; else node.href = u;
   });
+  if (!DEMO) ARKWrong.loadPhotos(document.getElementById('waBox'));
   document.getElementById('wForm').onsubmit = async e => {
     e.preventDefault();
     const btn = document.getElementById('wSave'); btn.disabled = true;
@@ -902,7 +907,11 @@ function demoData() {
     { id: 'm2', student_id: kid, memo_date: wd(0), author_id: kid, body: '점대칭도형이 아직 헷갈려요.' },
     { id: 'm3', student_id: kid, memo_date: wd(5), author_id: me, body: '피곤해 보여서 연산만 짧게. 쉬어 가는 날도 괜찮아요.' }
   ];
-  return { logs, plans, books, units, wrongs, memos, memoReady: true };
+  const analyses = [{ id: 'a1', student_id: kid, published_at: wd(1), error_type: '개념', location: '개념서 5-2 64쪽 7번',
+    problem: '점대칭도형의 둘레 길이를 구하는 문제', mistake: '대응변을 반대로 짝지어 한 변의 길이를 두 번 더했습니다.', weakness: '점대칭도형의 대응점 찾기',
+    learn_guide: '교과서 "합동과 대칭" 단원의 점대칭 부분을 다시 읽어 보세요.\n대응점은 대칭의 중심을 지나 반대편에 있습니다.\n예: 점 ㄱ에서 중심을 지나 같은 거리만큼 가면 대응점입니다.',
+    retry_steps: '1. 대칭의 중심에 점을 찍습니다.\n2. 대응점끼리 선으로 잇습니다.\n3. 대응변에 같은 길이를 적습니다.', check_question: '점대칭도형에서 대응변의 길이는 서로 어떤 관계인가요?' }];
+  return { logs, plans, books, units, wrongs, analyses, memos, memoReady: true };
 }
 
 /* ---------- 버튼 ---------- */
@@ -933,6 +942,13 @@ document.addEventListener('click', async e => {
   else if (a === 'bookdel') {
     if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = '한 번 더 누르면 지워져요'; setTimeout(() => { b.dataset.ok = ''; b.textContent = '이 문제집 지우기'; }, 4000); return; }
     const { error } = await sb.from('workbooks').delete().eq('id', S.book); if (error) return toast('지우지 못했어요.'); S.book = null; toast('지웠어요.'); await loadAll();
+  }
+  else if (a === 'waprint') { const it = (S.analyses || []).find(x => x.id === b.dataset.id); if (it && !ARKWrong.print(it, S.kids.find(k => k.id === S.kid)?.name)) toast('새 창이 막혔어요. 팝업을 허용해 주세요.'); }
+  else if (a === 'wadone' || a === 'waundo') {
+    if (DEMO) return toast('샘플이라 저장되지 않아요.');
+    const { error } = await sb.rpc('mark_wrong_analysis', { target_id: b.dataset.id, done: a === 'wadone' });
+    if (error) return toast('저장하지 못했어요.');
+    toast(a === 'wadone' ? '잘했어요. 약한 부분이 하나 줄었어요.' : '다시 볼 오답으로 옮겼어요.'); await loadAll();
   }
   else if (a === 'wfix') { const { error } = await sb.from('wrong_notes').update({ fixed_at: new Date().toISOString() }).eq('id', b.dataset.id); if (error) return toast('저장하지 못했어요.'); toast('잘했어요. 다시 볼 오답이 하나 줄었어요.'); await loadAll(); }
   else if (a === 'wdel') {
