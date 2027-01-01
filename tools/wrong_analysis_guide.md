@@ -15,6 +15,7 @@
 
 ## 칸마다 쓰는 법
 - `photo_no`: 그 문제가 보이는 사진 번호 (1부터)
+- `problem_box`: 그 사진에서 **인쇄된 문제 부분만** 감싸는 네모. `{"x":0.05,"y":0.12,"w":0.9,"h":0.18}` 처럼 사진 전체를 1로 본 비율(x,y는 왼쪽 위). 아이의 풀이·답·채점 표시는 되도록 빼고, 문제 글자와 그림은 잘리지 않게 한다. 위치가 확실하지 않으면 이 칸을 빼 둔다(선생님이 직접 그린다).
 - `location`: 교재·쪽·번호. 예: "개념서 5-2 64쪽 7번". 모르면 아는 것만.
 - `problem`: 무엇을 묻는 문제인지 **한두 줄 요약**. 문제 지문을 그대로 옮겨 적지 않는다(저작권).
 - `mistake`: 아이의 풀이에서 **어느 단계가** 틀렸는지 구체적으로. 예: "둘째 줄에서 이항할 때 부호를 바꾸지 않았습니다."
@@ -31,7 +32,7 @@
 ```json
 [
   {"source_type": "log", "source_id": "...", "model": "claude",
-   "items": [{"photo_no": 1, "location": "...", "problem": "...", "mistake": "...", "error_type": "계산",
+   "items": [{"photo_no": 1, "problem_box": {"x": 0.05, "y": 0.12, "w": 0.9, "h": 0.18}, "location": "...", "problem": "...", "mistake": "...", "error_type": "계산",
               "weakness": "...", "learn_guide": "...", "retry_steps": "1. ...\n2. ...", "check_question": "...", "needs_check": false}]},
   {"source_type": "wrong_note", "source_id": "...", "items": []}
 ]

@@ -182,7 +182,7 @@ table.rp{border-collapse:collapse;width:100%;font-size:13.5px}
 <script src="supabase-client.js"></script>
 <script src="study-feedback.js?v=20261217a"></script>
 <script src="study-log-form.js"></script>
-<script src="wrong-analysis.js?v=20270101a"></script>
+<script src="wrong-analysis.js?v=20270101b"></script>
 <script>
 {
 const app = document.getElementById('app');
@@ -682,6 +682,12 @@ function renderWrong() {
   const el = document.getElementById('t-wrong');
   const open = S.wrongs.filter(w => !w.fixed_at), done = S.wrongs.filter(w => w.fixed_at).slice(0, 30);
   el.innerHTML = `
+  ${(S.analyses || []).length || S.wrongs.length ? `<div class="box">
+    <h2>📄 PDF로 뽑기</h2>
+    <p class="muted">"문제만"은 풀이와 분석 없이 다시 풀 문제만, "오답노트"는 기록 전체를 뽑아요.</p>
+    <label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="pdfAll" style="width:18px;height:18px;margin:0;flex:0 0 auto"> 다시 푼 오답까지 모두</label>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="sbtn pri" data-act="pdfq">문제만 PDF</button><button class="sbtn" data-act="pdfn">오답노트 PDF</button></div>
+  </div>` : ''}
   <div class="box" id="waBox">${ARKWrong.box(S.analyses || [])}</div>
   <div class="two">
     <div class="box">
@@ -900,7 +906,7 @@ function demoData() {
   const wrongs = [
     { id: 'w1', student_id: kid, study_date: wd(2), location: '개념서 5-2 64쪽 7번', conditions: '주어진 것: 점대칭도형의 한 변 길이\n구하는 것: 둘레', solution_plan: '1. 대칭의 중심을 찾는다\n2. 짝이 되는 변끼리 길이가 같다는 걸 쓴다', image_paths: [], fixed_at: null },
     { id: 'w2', student_id: kid, study_date: wd(9), location: '개념서 5-2 58쪽 4번', conditions: '주어진 것: 합동인 두 삼각형\n구하는 것: 각의 크기', solution_plan: '1. 대응각을 표시한다\n2. 삼각형 세 각의 합 180°를 쓴다', image_paths: [], fixed_at: new Date().toISOString() },
-    { id: 'w3', student_id: kid, study_date: wd(26), location: '연산 5-2 31쪽 12번', conditions: '대분수를 가분수로 바꾸지 않고 곱함', solution_plan: '1. 먼저 가분수로 바꾸기\n2. 약분 후 곱하기', image_paths: [], fixed_at: new Date().toISOString() }
+    { id: 'w3', student_id: kid, study_date: wd(26), location: '연산 5-2 31쪽 12번', conditions: '주어진 것: 대분수 두 개\n구하는 것: 두 수의 곱', solution_plan: '1. 먼저 가분수로 바꾸기\n2. 약분 후 곱하기', image_paths: [], fixed_at: new Date().toISOString() }
   ];
   const memos = [
     { id: 'm1', student_id: kid, memo_date: wd(0), author_id: me, body: '오늘은 스스로 채점까지 했어요. 틀린 두 문제는 내일 같이 보기로.' },
@@ -943,7 +949,13 @@ document.addEventListener('click', async e => {
     if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = '한 번 더 누르면 지워져요'; setTimeout(() => { b.dataset.ok = ''; b.textContent = '이 문제집 지우기'; }, 4000); return; }
     const { error } = await sb.from('workbooks').delete().eq('id', S.book); if (error) return toast('지우지 못했어요.'); S.book = null; toast('지웠어요.'); await loadAll();
   }
-  else if (a === 'waprint') { const it = (S.analyses || []).find(x => x.id === b.dataset.id); if (it && !ARKWrong.print(it, S.kids.find(k => k.id === S.kid)?.name)) toast('새 창이 막혔어요. 팝업을 허용해 주세요.'); }
+  else if (a === 'waprint' || a === 'pdfq' || a === 'pdfn') {
+    const all = a === 'waprint' || document.getElementById('pdfAll').checked;
+    const pick = list => a === 'waprint' ? list.filter(x => x.id === b.dataset.id) : list.filter(x => all || !x.fixed_at);
+    const analyses = pick(S.analyses || []), notes = a === 'waprint' ? [] : pick(S.wrongs);
+    if (!analyses.length && !notes.length) return toast('다시 볼 오답이 없어요. "다시 푼 오답까지 모두"를 눌러 주세요.');
+    if (!ARKWrong.print({ mode: a === 'pdfq' ? 'problem' : 'note', analyses, notes, who: S.kids.find(k => k.id === S.kid)?.name })) toast('새 창이 막혔어요. 팝업을 허용해 주세요.');
+  }
   else if (a === 'wadone' || a === 'waundo') {
     if (DEMO) return toast('샘플이라 저장되지 않아요.');
     const { error } = await sb.rpc('mark_wrong_analysis', { target_id: b.dataset.id, done: a === 'wadone' });
