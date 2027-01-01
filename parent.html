@@ -223,6 +223,7 @@ async function loadChildAccounts(profile) {
           <input type="password" id="childPassword2" required minlength="8" autocomplete="new-password" placeholder="한 번 더 입력해주세요">
         </div>
         <label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-size:13px;"><input type="checkbox" id="childConsent" required style="width:auto;margin-top:3px;"> <span><a href="privacy.html" target="_blank" rel="noopener" style="text-decoration:underline;">개인정보처리방침</a>과 <a href="terms.html" target="_blank" rel="noopener" style="text-decoration:underline;">서비스 이용안내</a>를 확인했으며, 법정대리인으로서 자녀의 서비스 이용에 동의합니다.</span></label>
+        <label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-size:13px;"><input type="checkbox" id="childAiConsent" style="width:auto;margin-top:3px;"> <span>(선택) 아이의 공부 기록과 사진을 선생님 피드백 초안 작성에 AI(Anthropic Claude, 미국)가 분석하는 것에 동의합니다. 동의하지 않아도 선생님이 직접 확인해요.</span></label>
         <button type="submit" class="btn" id="childAcctBtn">자녀 계정 만들기</button>
       </form>`;
 
@@ -236,6 +237,7 @@ async function loadChildAccounts(profile) {
     const password = document.getElementById('childPassword').value;
     const password2 = document.getElementById('childPassword2').value;
     const consent = document.getElementById('childConsent').checked;
+    const aiConsent = document.getElementById('childAiConsent').checked;
     if (password !== password2) { showChildAcctMsg('입력한 두 비밀번호가 서로 달라요.', 'error'); return; }
 
     const btn = document.getElementById('childAcctBtn');
@@ -250,8 +252,13 @@ async function loadChildAccounts(profile) {
       btn.textContent = '자녀 계정 만들기';
       return;
     }
+    let aiFailed = false;
+    if (aiConsent) {
+      const { error: aiError } = await sb.rpc('set_ai_consent', { target_child_id: data.child_id, agreed: true });
+      aiFailed = !!aiError;
+    }
     await loadChildAccounts(currentProfile);
-    showChildAcctMsg(`${data.name} 계정을 만들었어요. 아이는 로그인 화면의 이메일 칸에 아이디 "${data.login_id}"와 방금 정한 비밀번호를 입력하면 돼요.`, 'success');
+    showChildAcctMsg(`${data.name} 계정을 만들었어요. 아이는 로그인 화면의 이메일 칸에 아이디 "${data.login_id}"와 방금 정한 비밀번호를 입력하면 돼요.` + (aiFailed ? ' (AI 분석 동의는 저장하지 못했어요. 위의 "자녀 계정 승인"에서 다시 눌러 주세요.)' : ''), 'success');
     loadChildConsent();
     loadParentUpload(currentProfile);
     loadParentBriefings();
@@ -291,6 +298,10 @@ async function loadChildConsent() {
     return;
   }
 
+  const { data: consentRows, error: consentError } = await sb.from('ai_consents').select('student_id, agreed');
+  const ai = {};
+  (consentRows || []).forEach(r => { ai[r.student_id] = r.agreed; });
+
   box.innerHTML = `<h3>🛡️ 자녀 계정 승인</h3>${children.map(child => `
     <div style="padding:14px 0;border-bottom:1px solid #e2e5ee;">
       <strong>${escapeHtml(child.child_name)}</strong>
@@ -298,7 +309,28 @@ async function loadChildConsent() {
       ${child.guardian_consent_at
         ? `<span class="status-badge unlocked" style="margin-top:8px;">✓ 학부모 승인 완료 · ${new Date(child.guardian_consent_at).toLocaleDateString('ko-KR')}</span>`
         : `<label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-size:13px;"><input type="checkbox" data-consent-check="${child.child_id}" style="width:auto;margin-top:3px;"> <span><a href="privacy.html" target="_blank" rel="noopener" style="text-decoration:underline;">개인정보처리방침</a>과 <a href="terms.html" target="_blank" rel="noopener" style="text-decoration:underline;">서비스 이용안내</a>를 확인했으며, 법정대리인으로서 자녀의 서비스 이용에 동의합니다.</span></label><button type="button" class="btn-small" data-approve-child="${child.child_id}">자녀 계정 승인하기</button>`}
+      ${child.guardian_consent_at && !consentError ? `
+        <div style="margin-top:10px;font-size:13px;">
+          <div><strong>AI 분석:</strong> ${ai[child.child_id] === true ? '✓ 동의함' : ai[child.child_id] === false ? '동의 안 함' : '아직 정하지 않았어요 (지금은 AI를 쓰지 않아요)'}</div>
+          <div class="hint">(선택) 아이의 공부 기록과 사진을 선생님 피드백 초안 작성에 AI(Anthropic Claude, 미국)가 분석하는 것에 동의합니다. 동의하지 않아도 선생님이 직접 확인해요.</div>
+          ${ai[child.child_id] === true
+            ? `<button type="button" class="btn-small" data-ai-child="${child.child_id}" data-ai="false">동의 철회</button>`
+            : `<button type="button" class="btn-small" data-ai-child="${child.child_id}" data-ai="true">동의하기</button>
+               ${ai[child.child_id] === undefined ? `<button type="button" class="btn-small" data-ai-child="${child.child_id}" data-ai="false">동의 안 함</button>` : ''}`}
+        </div>` : ''}
     </div>`).join('')}`;
+
+  box.querySelectorAll('[data-ai-child]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      const { error: aiError } = await sb.rpc('set_ai_consent', {
+        target_child_id: btn.getAttribute('data-ai-child'),
+        agreed: btn.getAttribute('data-ai') === 'true'
+      });
+      if (aiError) { alert('저장하지 못했어요: ' + aiError.message); btn.disabled = false; return; }
+      await loadChildConsent();
+    });
+  });
 
   box.querySelectorAll('[data-approve-child]').forEach(btn => {
     btn.addEventListener('click', async () => {

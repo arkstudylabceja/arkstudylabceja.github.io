@@ -31,6 +31,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="account-delete.js?v=20270101a"></script>
 <script src="supabase-client.js"></script>
 <script src="study-feedback.js?v=20261217a"></script>
 <script src="study-log-form.js?v=20261206a"></script>
@@ -38,6 +39,7 @@
 const contentEl = document.getElementById('content');
 let allProfiles = [];
 let deletionRequests = [];
+let aiConsents = {};
 let myAdminId = null;
 let memberships = {};          // parent_id → { paid_until, note }  (028 SQL)
 let membershipsReady = false;  // 표가 아직 없으면 유료 칸을 숨김
@@ -130,6 +132,9 @@ async function init() {
     .order('requested_at', { ascending: false });
   deletionRequests = requests || [];
   await loadMemberships();
+  const { data: consents } = await sb.from('ai_consents').select('student_id, agreed');
+  aiConsents = {};
+  (consents || []).forEach(c => { aiConsents[c.student_id] = c.agreed; });
   render(allProfiles);
 }
 
@@ -148,7 +153,7 @@ function noteFor(p) {
   }
   if (p.role === 'student') {
     return p.parent_email
-      ? `학부모: ${escapeHtml(p.parent_email)}`
+      ? `학부모: ${escapeHtml(p.parent_email)}<div class="hint">AI 분석: ${aiConsents[p.id] === true ? '동의' : aiConsents[p.id] === false ? '동의 안 함' : '아직 답 없음'}</div>`
       : '<span style="color:var(--red);">학부모 연동 없음</span>';
   }
   return '-';
@@ -175,6 +180,7 @@ function renderTable(list) {
       <td>
         <span class="status-badge ${p.account_status === 'suspended' ? 'locked' : 'unlocked'}" style="margin:0;">${p.account_status === 'suspended' ? '이용 정지' : '이용 중'}</span>
         ${p.role !== 'admin' ? `<button class="btn-small" style="margin-top:6px;" data-toggle-status="${p.id}" data-current-status="${p.account_status || 'active'}">${p.account_status === 'suspended' ? '다시 활성화' : '이용 정지'}</button>` : ''}
+        ${p.role === 'parent' || p.role === 'student' ? `<button class="btn-small" style="margin-top:6px;color:var(--red);" data-delete-account="${p.id}">영구 삭제</button>` : ''}
       </td>
     </tr>
   `).join('');
@@ -609,30 +615,27 @@ function renderDeletionRequests() {
       <div class="log-main">
         <strong>${escapeHtml(p.name || '이름 없음')} · ${escapeHtml(p.email || '')}</strong>
         <p>${r.reason ? escapeHtml(r.reason) : '사유 없음'}</p>
-        <button class="btn-small" data-handle-request="${r.id}" data-user-id="${r.user_id}">계정 정지 및 확인 완료</button>
+        <button class="btn-small" data-delete-account="${r.user_id}">영구 삭제하기</button>
       </div>
     </div>`;
   }).join('');
 }
 
 function bindDeletionEvents() {
-  document.querySelectorAll('[data-handle-request]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      if (!confirm('이 계정을 정지하고 삭제 요청을 확인 완료로 표시할까요?')) return;
-      btn.disabled = true;
-      const requestId = btn.getAttribute('data-handle-request');
-      const userId = btn.getAttribute('data-user-id');
-      const { error: profileError } = await sb.from('profiles').update({ account_status: 'suspended' }).eq('id', userId);
-      if (profileError) { alert('계정을 정지하지 못했습니다: ' + profileError.message); btn.disabled = false; return; }
-      const { error: requestError } = await sb.from('account_deletion_requests')
-        .update({ status: 'completed', resolved_at: new Date().toISOString() })
-        .eq('id', requestId);
-      if (requestError) { alert('요청 상태를 변경하지 못했습니다: ' + requestError.message); btn.disabled = false; return; }
-      deletionRequests = deletionRequests.filter(r => r.id !== requestId);
-      const target = allProfiles.find(p => p.id === userId);
-      if (target) target.account_status = 'suspended';
-      render(allProfiles);
-    });
+  document.querySelectorAll('[data-delete-account]').forEach(btn => {
+    btn.addEventListener('click', () => startDelete(btn.getAttribute('data-delete-account')));
+  });
+}
+
+function startDelete(userId) {
+  const target = allProfiles.find(p => p.id === userId);
+  if (!target) return;
+  const children = target.role === 'parent'
+    ? allProfiles.filter(p => p.role === 'student' && p.parent_email === target.email)
+    : [];
+  openDeletePanel(document.getElementById('deletePanel'), {
+    target, children,
+    onDone: () => window.location.reload()
   });
 }
 
@@ -659,6 +662,7 @@ function render(list) {
     <div id="tableWrap">${renderTable(list)}</div>
     <h2 style="margin-top:36px;font-size:22px;">계정 삭제 요청</h2>
     <div id="deletionRequestWrap">${renderDeletionRequests()}</div>
+    <div id="deletePanel"></div>
   `;
 
   document.getElementById('countLabel').textContent = `총 ${list.length}명`;
@@ -677,6 +681,7 @@ function render(list) {
     document.getElementById('tableWrap').innerHTML = renderTable(filtered);
     document.getElementById('countLabel').textContent = `총 ${filtered.length}명`;
     bindTableEvents();
+    bindDeletionEvents();
   });
 }
 
