@@ -134,6 +134,8 @@ async function init() {
     .order('requested_at', { ascending: false });
   deletionRequests = requests || [];
   await loadMemberships();
+  const { data: alertState } = await sb.from('signup_alert_state').select('last_checked_at, mailed_until').maybeSingle();
+  signupAlert = alertState;
   const { data: consents } = await sb.from('ai_consents').select('student_id, agreed');
   aiConsents = {};
   (consents || []).forEach(c => { aiConsents[c.student_id] = c.agreed; });
@@ -169,12 +171,28 @@ function escapeHtml(str) {
 
 const STATUS = { active: ['unlocked', '이용 중'], suspended: ['locked', '이용 정지'], pending: ['pending', '승인 대기'], rejected: ['locked', '가입 거절'] };
 
+// 알림 메일 장치(apps-script/signup-alert.gs) 상태
+let signupAlert = null;
+const alertTime = v => new Date(v).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+function alertStatusLine() {
+  const at = signupAlert?.last_checked_at;
+  if (!at) return '<p style="color:var(--red);">⚠️ 알림 메일 장치가 아직 켜지지 않았어요.</p>';
+  if (Date.now() - new Date(at).getTime() > 25 * 60 * 1000) return `<p style="color:var(--red);">⚠️ 알림 메일 장치가 멈춰 있어요. 마지막 확인 ${alertTime(at)}</p>`;
+  return `<p style="color:var(--muted);">✅ 알림 메일 장치 작동 중 · 마지막 확인 ${alertTime(at)}</p>`;
+}
+function mailMark(p) {
+  const until = signupAlert?.mailed_until;
+  return until && p.created_at && new Date(p.created_at) <= new Date(until)
+    ? '<p>✉️ 알림 메일을 보냈어요.</p>'
+    : '<p style="color:var(--muted);">✉️ 알림 메일은 아직 보내지 않았어요.</p>';
+}
+
 // 새로 가입해 승인을 기다리는 계정
 function renderSignups() {
   const waiting = allProfiles.filter(p => p.account_status === 'pending')
     .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
-  if (!waiting.length) return '<p style="color:var(--muted);">승인을 기다리는 가입 신청이 없습니다.</p>';
-  return waiting.map(p => {
+  if (!waiting.length) return alertStatusLine() + '<p style="color:var(--muted);">승인을 기다리는 가입 신청이 없습니다.</p>';
+  return alertStatusLine() + waiting.map(p => {
     const parent = p.role === 'student' && p.parent_email
       ? allProfiles.find(x => x.role === 'parent' && x.email === p.parent_email) : null;
     const link = p.role !== 'student' ? '' : !p.parent_email ? '<p style="color:var(--red);">학부모 이메일이 없어요.</p>'
@@ -184,6 +202,7 @@ function renderSignups() {
       <strong>${escapeHtml(p.name || '이름 없음')} · ${roleLabel(p.role)}</strong>
       <p>${escapeHtml(p.email || '')} · 신청일 ${escapeHtml(String(p.created_at || '').slice(0, 10))}</p>
       ${link}
+      ${mailMark(p)}
       <button class="btn-small" data-signup="active" data-id="${p.id}">승인</button>
       <button class="btn-small" style="color:var(--red);" data-signup="rejected" data-id="${p.id}">거절</button>
     </div></div>`;
